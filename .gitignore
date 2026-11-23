@@ -27,3 +27,4 @@ datasets/*/real_data/*.npz
 datasets/*/dbTwin/syn_*.csv
 datasets/*/dbTwin/artifacts/syn_*.csv
 *.log
+.ipynb_checkpoints/
