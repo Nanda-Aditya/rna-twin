@@ -12,3 +12,15 @@ rather than receiving an ambiguous symbol.
 HGNC data is released under the Creative Commons Zero (CC0) license:
 
 https://hgnc.genenames.org/about/license/
+
+# MSigDB Hallmark gene sets
+
+`h.all.v2026.1.Hs.symbols.gmt` holds the 50 Hallmark gene sets (human gene symbols) from
+MSigDB release 2026.1.Hs, downloaded 2026-11-17 from:
+
+https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/h.all.v2026.1.Hs.symbols.gmt
+
+Liberzon et al. (2015), Cell Systems 1:417-425. MSigDB Hallmark gene sets are distributed
+under the Creative Commons Attribution 4.0 (CC BY 4.0) license:
+
+https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp

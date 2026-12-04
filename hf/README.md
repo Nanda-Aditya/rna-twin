@@ -93,14 +93,14 @@ configs:
 
 # rna-twin
 
-Synthetic bulk RNA-seq cohorts with linked clinical data, each released with a benchmark report
-that shows what it preserves.
+Synthetic bulk RNA-seq cohorts with linked clinical data, each benchmarked against the real
+cohort it was made from.
 
 This dataset holds synthetic versions of three public cohorts: pediatric inflammatory bowel
 disease (RISK, GSE57945), sepsis (GSE189400), and TCGA lung adenocarcinoma. Every synthetic
 sample has full-transcriptome expression and clinical variables, generated with
-[dbTwin](https://dbtwin.com). For each cohort you get one full synthetic cohort, five
-training-fold cohorts, and a PDF report comparing the synthetic data with the real data.
+[dbTwin](https://dbtwin.com). For each cohort you get one full synthetic cohort and five
+training-fold cohorts.
 
 ![Sepsis: joint real/synthetic UMAP and gene co-expression](assets/qa_preview.png)
 
@@ -128,9 +128,9 @@ reverse engineering of the generator.
 from datasets import load_dataset
 
 full = load_dataset("NandaAditya/rna-twin", "sepsis", split="full",
-                    revision="v1.0.0", token=True)
+                    revision="v2.0", token=True)
 fold1 = load_dataset("NandaAditya/rna-twin", "sepsis", split="fold1_synthetic",
-                     revision="v1.0.0", token=True)
+                     revision="v2.0", token=True)
 ```
 
 Or with pandas:
@@ -140,7 +140,7 @@ import pandas as pd
 from huggingface_hub import hf_hub_download
 
 path = hf_hub_download("NandaAditya/rna-twin", "sepsis/syn_sepsis.csv",
-                       repo_type="dataset", revision="v1.0.0")
+                       repo_type="dataset", revision="v2.0")
 df = pd.read_csv(path, index_col=0)
 ```
 
@@ -154,7 +154,6 @@ reruns the sepsis benchmark.
 ```text
 <cohort>/syn_<cohort>.csv                        full synthetic cohort
 <cohort>/artifacts/syn_<cohort>_fold_<1-5>.csv   synthetic training folds
-reports/<cohort>.pdf                             benchmark report
 assets/qa_preview.png
 LICENSE                                          CC BY-NC 4.0
 DUA.md                                           Data Use Agreement
@@ -172,9 +171,9 @@ upper-quartile-normalized RSEM, where each sample's 75th percentile over non-zer
 
 | Cohort | Full rows | Fold rows (1-5) | Genes | Clinical columns | Prediction target | Anchor columns |
 |---|---:|---|---:|---:|---|---|
-| `pediatric_risk` | 322 | 257, 257, 258, 258, 258 | 43,790 | 4 | `sample_disease` | disease, age, sex |
-| `sepsis` | 152 | 121, 121, 122, 122, 122 | 27,097 | 4 | `Classification` | classification, age, sex |
-| `tcga_luad` | 510 | 406, 406, 406, 407, 407 | 19,719 | 10 | `clinical_stage_clean` | EGFR, KRAS, stage, age, sex |
+| `pediatric_risk` | 322 | 257, 257, 258, 258, 258 | 43,790 | 4 | `sample_disease` | all clinical columns |
+| `sepsis` | 152 | 121, 121, 122, 122, 122 | 27,097 | 4 | `Classification` | all clinical columns |
+| `tcga_luad` | 510 | 406, 406, 406, 407, 407 | 19,719 | 10 | `clinical_stage_clean` | all clinical columns |
 
 The clinical columns are:
 
@@ -205,18 +204,19 @@ or in the GitHub repo.
 
 ## Benchmark results
 
-All numbers come from the reports in `reports/`, generated on November 2 and 3, 2026.
-Co-expression, UMAP, and DE compare the full synthetic cohort with the full real cohort once.
-Values with ± are the mean ± SD over five outer splits. ✅ marks a pass against the report's
-fixed thresholds.
+All numbers come from the saved metrics in the
+[GitHub repo](https://github.com/Nanda-Aditya/rna-twin) (`datasets/<cohort>/dbTwin/artifacts/`),
+computed on November 30, 2026. Co-expression, UMAP, and DE compare the full synthetic cohort with
+the full real cohort once. Values with ± are the mean ± SD over five outer splits. ✅ marks a pass
+against fixed thresholds.
 
 | | Pass if | Pediatric RISK | Sepsis | TCGA-LUAD |
 |---|---|---:|---:|---:|
-| Co-expression Spearman ρ | ≥ 0.8 | 0.996 ✅ | 0.965 ✅ | 0.940 ✅ |
-| UMAP MMD | ≤ 0.1 | 0.022 ✅ | 0.037 ✅ | 0.020 ✅ |
+| Co-expression Spearman ρ | ≥ 0.8 | 0.995 ✅ | 0.974 ✅ | 0.965 ✅ |
+| UMAP MMD | ≤ 0.1 | 0.033 ✅ | 0.036 ✅ | 0.046 ✅ |
 | ROC-AUC, real-trained (TRTR) | reference | 0.880 ± 0.032 | 0.894 ± 0.032 | 0.573 ± 0.036 |
-| ROC-AUC, synthetic-trained (TSTR) | ≥ TRTR − 0.05 | 0.878 ± 0.035 ✅ | 0.893 ± 0.027 ✅ | 0.573 ± 0.044 ✅ |
-| SHAP Pearson r | ≥ 0.8 | 0.949 ± 0.012 ✅ | 0.881 ± 0.043 ✅ | 0.828 ± 0.056 ✅ |
+| ROC-AUC, synthetic-trained (TSTR) | ≥ TRTR − 0.05 | 0.872 ± 0.033 ✅ | 0.893 ± 0.024 ✅ | 0.572 ± 0.031 ✅ |
+| SHAP Pearson r | ≥ 0.8 | 0.932 ± 0.016 ✅ | 0.907 ± 0.034 ✅ | 0.923 ± 0.026 ✅ |
 
 TRTR models are trained on real data and TSTR models on the matching synthetic fold. Both are
 scored on the same held-out real patients, whom the generator never saw. Synthetic-trained
@@ -225,41 +225,38 @@ stage in TCGA-LUAD is hard to predict even from real data, and the synthetic coh
 that ceiling rather than inflating it.
 
 **Differential expression.** Real DE genes have padj < 0.05 and |log2FC| > 0.5. Log2FC r and
-slope compare synthetic with real fold changes over all real DE genes; a slope below 1 means
+slope compare synthetic with real fold changes (clipped to ±8) over all real DE genes; a slope below 1 means
 synthetic effects are shrunk toward zero. Recall is the share of real DE genes that are also
 significant in the synthetic data at a relaxed rule (padj < 0.075, |log2FC| > 0.4).
 
 | Cohort | DE contrast | Real DE genes | log2FC r (≥ 0.8) | Slope | Recall (≥ 80%) |
 |---|---|---:|---:|---:|---:|
-| Pediatric RISK | Crohn's disease vs control | 5,641 | 0.993 ✅ | 1.00 | 96% ✅ |
-| Pediatric RISK | Ulcerative colitis vs control | 1,169 | 0.980 ✅ | 0.95 | 82% ✅ |
-| Sepsis | SepsisBSI vs No-Sepsis | 2,743 | 0.994 ✅ | 1.01 | 97% ✅ |
-| TCGA-LUAD | KRAS, 0 vs 1 | 1,121 | 0.961 ✅ | 0.94 | 92% ✅ |
-| TCGA-LUAD | EGFR, 0 vs 1 | 1,369 | 0.970 ✅ | 0.92 | 93% ✅ |
-| TCGA-LUAD | STK11, 0 vs 1 (not an anchor column, not graded) | 2,586 | 0.883 | 0.70 | 69% |
+| Pediatric RISK | Crohn's disease vs control | 5,641 | 0.986 ✅ | 0.96 | 91% ✅ |
+| Pediatric RISK | Ulcerative colitis vs control | 1,169 | 0.958 ✅ | 0.91 | 73% |
+| Sepsis | SepsisBSI vs No-Sepsis | 2,743 | 0.997 ✅ | 0.98 | 96% ✅ |
+| TCGA-LUAD | KRAS, 0 vs 1 | 1,121 | 0.967 ✅ | 0.92 | 94% ✅ |
+| TCGA-LUAD | EGFR, 0 vs 1 | 1,369 | 0.982 ✅ | 0.97 | 96% ✅ |
+| TCGA-LUAD | STK11, 0 vs 1 | 2,586 | 0.975 ✅ | 0.93 | 96% ✅ |
 
-Effect sizes kept their real magnitude in every anchored contrast (slope 0.92 to 1.01). STK11 is
-the instructive exception, and the only contrast on a column not declared as an anchor column.
-Its effect sizes still correlated with the real ones (r = 0.88) but shrank by about 30%, and
-recall fell to 69%. Associations with anchor columns are preserved with high fidelity, and
-associations with other columns only partially.
+Effect sizes kept their real magnitude in every contrast (slope 0.91 to 0.98). Recall was lowest
+for ulcerative colitis vs control (73%).
 
 **Privacy.**
 
 | | Pediatric RISK | Sepsis | TCGA-LUAD |
 |---|---:|---:|---:|
-| DCR 5th-percentile ratio | 0.916 ± 0.011 | 1.056 ± 0.035 | 1.047 ± 0.012 |
-| Excess training success, attacker knows age and sex | 0.029 | 0.066 | 0.028 |
-| Excess training success, attacker also knows 100 genes | 0.094 | 0.112 | 0.143 |
-| Secrets with excess > 0.2 (age and sex / + 100 genes) | 0 / 1 | 0 / 0 | 0 / 3 |
+| DCR 5th-percentile ratio | 1.140 ± 0.013 | 1.024 ± 0.026 | 1.096 ± 0.013 |
+| Excess training success, attacker knows age and sex | 0.044 | 0.059 | 0.023 |
+| Excess training success, attacker also knows 100 genes | 0.073 | 0.100 | 0.047 |
+| Secrets with excess > 0.2 (age and sex / + 100 genes) | 0 / 0 | 0 / 0 | 0 / 0 |
 
 DCR checks for memorization. A ratio near 1 means synthetic samples sit no closer to training
 patients than training patients sit to each other. Attribute inference, run with Anonymeter,
 asks whether the synthetic data helps an attacker learn something new about a real training
 patient. Excess training success is the attack's success on training patients minus its success
 on held-out patients, and the two excess rows report the median of the 10 highest per-secret
-means. An attacker who knows only age and sex gains little (0.028 to 0.066); one who also holds
-100 genes measured on the patient's own sample gains more (0.094 to 0.143).
+means. An attacker who knows only age and sex gains little (0.023 to 0.059); one who also holds
+100 genes measured on the patient's own sample gains more (0.047 to 0.100).
 
 ## Uses and limitations
 
@@ -268,7 +265,7 @@ prototyping, and hypothesis generation. Confirm anything that matters on real da
 not validated for diagnosis, treatment decisions, or clinical or regulatory evidence.
 
 The results above cover only the tested targets, contrasts, gene subsets, and classifier. We
-have not tested survival models, pathway enrichment, or external cohorts. The cohorts are small,
+have not tested survival models or external cohorts. The cohorts are small,
 so subgroup estimates can be unstable, and biases in the source studies carry over into the
 synthetic data.
 
@@ -288,7 +285,7 @@ upon data generated by the TCGA Research Network: https://www.cancer.gov/tcga.
 If you share the data or anything made from it, include this attribution and say what you
 changed:
 
-> rna-twin v1.0.0 © 2026 dbTwin, Inc., CC BY-NC 4.0, https://huggingface.co/datasets/NandaAditya/rna-twin
+> rna-twin v2.0 © 2026 dbTwin, Inc., CC BY-NC 4.0, https://huggingface.co/datasets/NandaAditya/rna-twin
 
 Please cite both the benchmark repository and the dataset:
 
@@ -305,17 +302,22 @@ Please cite both the benchmark repository and the dataset:
   author    = {Nanda, Aditya},
   publisher = {Hugging Face},
   year      = {2026},
-  version   = {v1.0.0},
+  version   = {v2.0},
   url       = {https://huggingface.co/datasets/NandaAditya/rna-twin}
 }
 ```
 
 ## Changelog
 
-- **v1.0.0, November 3–4, 2026:** first public release. These CSVs are the exact files the
-  benchmark reports in `reports/` were computed from.
+- **v2.0, December 2026:** the latest version of dbTwin. Every cohort was regenerated and every
+  benchmark rerun. These CSVs are the exact files the saved metrics in the GitHub repo were
+  computed from. A revised preprint describing v2 is in preparation.
+- **v1.0.0, November 3–4, 2026:** first public release, the data behind the
+  [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1). Superseded by v2.0 but still
+  available: pass `revision="v1.0.0"` to the code examples above. The matching benchmark code is
+  GitHub tag [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive).
 
-The code examples above pin `revision="v1.0.0"`, so they keep loading this version after later
+The code examples above pin `revision="v2.0"`, so they keep loading this version after later
 releases.
 
 ## License and Data Use Agreement

@@ -1,0 +1,7 @@
+target_class,variable,variable_type,metric,metric_value,n_real,n_synthetic
+Crohn's disease,Sample Characteristic[age at diagnosis years],continuous,total_variation_distance,0.0648106095013171,218,202
+Crohn's disease,Sample Characteristic[sex],categorical,total_variation_distance,0.013625215732582435,218,202
+cntrl,Sample Characteristic[age at diagnosis years],continuous,total_variation_distance,0.08952380952380953,42,50
+cntrl,Sample Characteristic[sex],categorical,total_variation_distance,0.09904761904761905,42,50
+ulcerative colitis,Sample Characteristic[age at diagnosis years],continuous,total_variation_distance,0.1382488479262673,62,70
+ulcerative colitis,Sample Characteristic[sex],categorical,total_variation_distance,0.007373271889400929,62,70

@@ -1,0 +1,14 @@
+section,metric,statistic,value,std,n_splits
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_lfc_pearson,mean,0.9966570918081957,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_lfc_slope,mean,0.9887648419711561,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_real_de_genes,mean,2726.0,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_synthetic_de_genes_padj_005,mean,2647.0,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_overlap_de_genes_padj_005,mean,2345.0,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_overlap_fraction_padj_005,mean,0.8602347762289069,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_precision_padj_005,mean,0.8859085757461277,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_synthetic_de_genes_padj_0075,mean,3854.0,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_overlap_de_genes_padj_0075,mean,2624.0,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_overlap_fraction_padj_0075,mean,0.962582538517975,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_precision_padj_0075,mean,0.6808510638297872,0.0,1
+DE_adjusted,DE_SepsisBSI_vs_No-Sepsis_lfc_slope_clip8,mean,0.9887648419711561,0.0,1
+DE,DE_SepsisBSI_vs_No-Sepsis_lfc_slope_clip8,mean,0.9763677905757572,0.0,1

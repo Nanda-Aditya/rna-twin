@@ -15,16 +15,29 @@ data_all/
 .venv_anon/
 .venv_anonymeter/
 legacy_old_do_not_use/
-paper2/*.*
-paper2/*
+nov-preprint/*.*
+nov-preprint/*
 # datasets/: only the three public releases are tracked; any new dataset folder is ignored.
 datasets/*
 !datasets/pediatric_risk/
 !datasets/sepsis/
 !datasets/tcga_luad/
+!datasets/metrics_summary.csv
+!datasets/results_dbTwin.csv
 datasets/*/real_data/gen_config.yaml
 datasets/*/real_data/*.npz
-datasets/*/dbTwin/syn_*.csv
-datasets/*/dbTwin/artifacts/syn_*.csv
+# Synthetic records (every model) are released on Hugging Face, not in git.
+datasets/*/*/syn_*.csv
+datasets/*/*/artifacts/syn_*.csv
+# dbTwin (gt11) generator settings are proprietary: kept locally, not shipped.
+datasets/*/*/gen_config_used.yaml
+# v2 stops at figures; the report step is kept locally but not shipped.
+scripts/create_report.py
+scripts/report/
 *.log
 .ipynb_checkpoints/
+journal-paper/
+# dbTwin generation_seeds.json embeds the proprietary gt11 config (rna_config): not shipped.
+datasets/*/dbTwin/artifacts/generation_seeds.json
+# Zenodo deposit tooling and draft record ids: not shipped (decide in Event 2).
+zenodo/

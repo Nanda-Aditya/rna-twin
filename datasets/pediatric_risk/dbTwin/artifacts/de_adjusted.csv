@@ -1,0 +1,27 @@
+section,metric,statistic,value,std,n_splits
+DE_adjusted,DE_Crohn's disease_vs_cntrl_lfc_pearson,mean,0.9931618207403888,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_lfc_slope,mean,0.9800180417155343,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_real_de_genes,mean,6315.0,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_synthetic_de_genes_padj_005,mean,6430.0,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_overlap_de_genes_padj_005,mean,5775.0,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_overlap_fraction_padj_005,mean,0.9144893111638955,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_precision_padj_005,mean,0.8981337480559876,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_synthetic_de_genes_padj_0075,mean,8043.0,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_overlap_de_genes_padj_0075,mean,6125.0,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_overlap_fraction_padj_0075,mean,0.9699129057798892,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_precision_padj_0075,mean,0.7615317667536988,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_lfc_pearson,mean,0.9866505962546087,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_lfc_slope,mean,0.9748753790102049,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_real_de_genes,mean,2041.0,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_synthetic_de_genes_padj_005,mean,2114.0,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_overlap_de_genes_padj_005,mean,1743.0,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_overlap_fraction_padj_005,mean,0.8539931406173444,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_precision_padj_005,mean,0.8245033112582781,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_synthetic_de_genes_padj_0075,mean,2576.0,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_overlap_de_genes_padj_0075,mean,1876.0,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_overlap_fraction_padj_0075,mean,0.9191572758451739,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_precision_padj_0075,mean,0.7282608695652174,0.0,1
+DE_adjusted,DE_Crohn's disease_vs_cntrl_lfc_slope_clip8,mean,0.9800180417155343,0.0,1
+DE_adjusted,DE_ulcerative colitis_vs_cntrl_lfc_slope_clip8,mean,0.9748753790102049,0.0,1
+DE,DE_Crohn's disease_vs_cntrl_lfc_slope_clip8,mean,0.9622096619761673,0.0,1
+DE,DE_ulcerative colitis_vs_cntrl_lfc_slope_clip8,mean,0.9092591927859602,0.0,1

@@ -1,0 +1,645 @@
+sample_disease,Sample Characteristic[age at diagnosis years],Sample Characteristic[sex],source
+Crohn's disease,15.25,female,real
+Crohn's disease,14.42,male,real
+Crohn's disease,12.5,female,real
+Crohn's disease,14.58,male,real
+Crohn's disease,10.17,female,real
+Crohn's disease,15.75,female,real
+Crohn's disease,14.33,male,real
+Crohn's disease,11.42,male,real
+Crohn's disease,9.0,female,real
+cntrl,10.33,male,real
+cntrl,10.83,male,real
+Crohn's disease,13.92,female,real
+Crohn's disease,9.25,male,real
+cntrl,9.0,female,real
+Crohn's disease,13.42,male,real
+Crohn's disease,15.17,male,real
+Crohn's disease,13.25,male,real
+Crohn's disease,16.08,female,real
+cntrl,15.0,female,real
+cntrl,10.75,female,real
+Crohn's disease,10.33,male,real
+Crohn's disease,10.83,female,real
+Crohn's disease,10.17,female,real
+Crohn's disease,4.5,male,real
+Crohn's disease,6.33,female,real
+Crohn's disease,5.08,male,real
+Crohn's disease,10.33,female,real
+cntrl,16.92,female,real
+Crohn's disease,10.83,female,real
+Crohn's disease,10.75,male,real
+cntrl,12.5,female,real
+Crohn's disease,8.67,female,real
+cntrl,9.33,male,real
+cntrl,7.75,male,real
+cntrl,11.5,male,real
+cntrl,10.5,male,real
+Crohn's disease,10.5,male,real
+cntrl,8.67,male,real
+cntrl,15.33,female,real
+Crohn's disease,9.17,female,real
+cntrl,4.83,male,real
+cntrl,12.0,male,real
+Crohn's disease,12.08,female,real
+cntrl,9.17,male,real
+Crohn's disease,5.42,male,real
+Crohn's disease,15.17,female,real
+Crohn's disease,15.83,female,real
+Crohn's disease,7.67,male,real
+Crohn's disease,10.08,female,real
+Crohn's disease,13.42,male,real
+Crohn's disease,8.75,male,real
+Crohn's disease,16.08,male,real
+Crohn's disease,9.17,female,real
+cntrl,2.33,male,real
+cntrl,11.42,male,real
+Crohn's disease,13.25,female,real
+Crohn's disease,7.58,male,real
+Crohn's disease,16.17,male,real
+Crohn's disease,9.42,male,real
+Crohn's disease,13.58,male,real
+Crohn's disease,10.42,male,real
+Crohn's disease,10.67,male,real
+Crohn's disease,8.5,female,real
+cntrl,14.25,male,real
+cntrl,12.33,female,real
+Crohn's disease,8.42,male,real
+cntrl,12.92,male,real
+Crohn's disease,10.33,male,real
+Crohn's disease,12.08,female,real
+Crohn's disease,8.58,female,real
+Crohn's disease,10.67,male,real
+cntrl,13.08,female,real
+Crohn's disease,8.58,female,real
+Crohn's disease,5.42,female,real
+Crohn's disease,16.5,male,real
+cntrl,11.0,female,real
+cntrl,7.25,male,real
+cntrl,12.83,male,real
+cntrl,8.5,male,real
+cntrl,14.17,male,real
+cntrl,15.83,male,real
+cntrl,15.58,male,real
+cntrl,11.42,male,real
+cntrl,10.25,male,real
+cntrl,6.58,female,real
+cntrl,14.75,female,real
+cntrl,11.58,female,real
+cntrl,10.33,female,real
+cntrl,15.75,male,real
+cntrl,9.92,female,real
+Crohn's disease,14.75,male,real
+ulcerative colitis,9.83,male,real
+Crohn's disease,5.75,male,real
+Crohn's disease,9.75,female,real
+Crohn's disease,14.75,male,real
+Crohn's disease,13.08,female,real
+Crohn's disease,14.17,female,real
+Crohn's disease,14.83,male,real
+Crohn's disease,15.5,female,real
+Crohn's disease,12.83,female,real
+Crohn's disease,2.25,female,real
+Crohn's disease,11.58,female,real
+Crohn's disease,14.83,male,real
+Crohn's disease,14.08,male,real
+Crohn's disease,15.92,male,real
+Crohn's disease,13.17,female,real
+Crohn's disease,15.75,male,real
+Crohn's disease,15.0,male,real
+Crohn's disease,13.58,male,real
+Crohn's disease,11.33,male,real
+Crohn's disease,14.5,male,real
+Crohn's disease,14.33,female,real
+Crohn's disease,13.42,female,real
+ulcerative colitis,9.92,male,real
+Crohn's disease,14.08,female,real
+Crohn's disease,11.33,male,real
+cntrl,7.83,male,real
+cntrl,9.67,male,real
+ulcerative colitis,12.67,male,real
+cntrl,8.0,male,real
+cntrl,10.67,female,real
+ulcerative colitis,10.5,female,real
+ulcerative colitis,8.5,female,real
+ulcerative colitis,11.67,female,real
+ulcerative colitis,5.75,male,real
+ulcerative colitis,5.5,male,real
+ulcerative colitis,14.5,female,real
+ulcerative colitis,11.5,female,real
+ulcerative colitis,11.83,male,real
+ulcerative colitis,15.5,male,real
+ulcerative colitis,8.25,female,real
+Crohn's disease,9.17,male,real
+Crohn's disease,13.67,male,real
+Crohn's disease,11.5,male,real
+Crohn's disease,14.42,male,real
+Crohn's disease,11.58,female,real
+Crohn's disease,15.83,male,real
+Crohn's disease,11.75,female,real
+Crohn's disease,11.5,male,real
+Crohn's disease,11.0,female,real
+Crohn's disease,12.33,female,real
+Crohn's disease,6.25,male,real
+Crohn's disease,10.67,female,real
+ulcerative colitis,13.08,female,real
+Crohn's disease,11.25,female,real
+Crohn's disease,7.25,female,real
+Crohn's disease,11.08,male,real
+Crohn's disease,8.83,male,real
+Crohn's disease,11.17,male,real
+Crohn's disease,10.67,male,real
+ulcerative colitis,6.75,female,real
+ulcerative colitis,9.67,male,real
+ulcerative colitis,8.5,male,real
+ulcerative colitis,14.42,female,real
+ulcerative colitis,13.17,female,real
+Crohn's disease,6.75,female,real
+Crohn's disease,8.83,female,real
+Crohn's disease,7.83,female,real
+Crohn's disease,11.92,female,real
+Crohn's disease,12.58,male,real
+Crohn's disease,8.83,female,real
+Crohn's disease,9.75,female,real
+Crohn's disease,9.25,female,real
+Crohn's disease,8.83,female,real
+Crohn's disease,9.75,female,real
+Crohn's disease,9.58,male,real
+Crohn's disease,9.58,male,real
+Crohn's disease,9.25,male,real
+Crohn's disease,9.08,male,real
+Crohn's disease,9.0,male,real
+Crohn's disease,16.42,male,real
+Crohn's disease,16.08,male,real
+Crohn's disease,8.92,female,real
+Crohn's disease,7.92,male,real
+Crohn's disease,7.92,male,real
+Crohn's disease,8.92,male,real
+Crohn's disease,9.58,male,real
+Crohn's disease,6.75,male,real
+Crohn's disease,8.83,male,real
+cntrl,12.67,female,real
+Crohn's disease,8.42,male,real
+Crohn's disease,9.17,male,real
+Crohn's disease,7.33,male,real
+Crohn's disease,5.67,male,real
+Crohn's disease,8.75,male,real
+Crohn's disease,9.25,male,real
+Crohn's disease,8.0,male,real
+Crohn's disease,6.17,female,real
+Crohn's disease,8.0,female,real
+Crohn's disease,7.17,male,real
+Crohn's disease,14.5,female,real
+Crohn's disease,15.17,male,real
+Crohn's disease,15.25,female,real
+Crohn's disease,9.5,female,real
+Crohn's disease,14.33,male,real
+Crohn's disease,13.92,female,real
+Crohn's disease,11.25,male,real
+Crohn's disease,13.75,male,real
+Crohn's disease,14.33,female,real
+Crohn's disease,15.58,female,real
+Crohn's disease,15.0,female,real
+Crohn's disease,14.75,female,real
+Crohn's disease,16.83,male,real
+Crohn's disease,16.92,female,real
+Crohn's disease,15.42,female,real
+Crohn's disease,15.33,female,real
+Crohn's disease,16.5,male,real
+Crohn's disease,12.75,male,real
+Crohn's disease,11.17,male,real
+Crohn's disease,15.33,male,real
+Crohn's disease,15.0,male,real
+Crohn's disease,12.0,female,real
+Crohn's disease,16.25,female,real
+Crohn's disease,15.58,female,real
+Crohn's disease,13.83,male,real
+Crohn's disease,12.42,male,real
+Crohn's disease,11.92,male,real
+Crohn's disease,15.83,female,real
+Crohn's disease,13.58,male,real
+Crohn's disease,12.67,male,real
+Crohn's disease,10.75,female,real
+Crohn's disease,16.5,female,real
+Crohn's disease,10.67,female,real
+Crohn's disease,12.08,male,real
+Crohn's disease,15.42,female,real
+ulcerative colitis,11.92,female,real
+Crohn's disease,13.17,male,real
+Crohn's disease,10.83,male,real
+Crohn's disease,15.5,male,real
+Crohn's disease,16.75,male,real
+Crohn's disease,10.17,female,real
+ulcerative colitis,8.5,male,real
+ulcerative colitis,14.0,male,real
+ulcerative colitis,13.75,male,real
+ulcerative colitis,16.58,female,real
+Crohn's disease,12.42,female,real
+Crohn's disease,12.58,male,real
+ulcerative colitis,5.75,male,real
+ulcerative colitis,15.0,male,real
+ulcerative colitis,11.83,female,real
+ulcerative colitis,12.0,female,real
+ulcerative colitis,13.25,male,real
+ulcerative colitis,11.58,male,real
+ulcerative colitis,15.58,female,real
+ulcerative colitis,14.92,female,real
+ulcerative colitis,14.92,male,real
+ulcerative colitis,6.33,female,real
+ulcerative colitis,13.67,female,real
+ulcerative colitis,16.92,female,real
+ulcerative colitis,6.92,male,real
+ulcerative colitis,16.83,female,real
+Crohn's disease,14.92,female,real
+Crohn's disease,15.08,male,real
+Crohn's disease,13.17,female,real
+Crohn's disease,14.42,male,real
+Crohn's disease,12.83,female,real
+Crohn's disease,11.42,male,real
+Crohn's disease,11.92,male,real
+Crohn's disease,16.25,male,real
+Crohn's disease,12.75,male,real
+Crohn's disease,10.75,male,real
+Crohn's disease,15.67,male,real
+Crohn's disease,12.0,male,real
+Crohn's disease,15.5,male,real
+Crohn's disease,12.83,male,real
+Crohn's disease,15.92,male,real
+Crohn's disease,13.67,female,real
+Crohn's disease,15.75,male,real
+Crohn's disease,13.92,male,real
+Crohn's disease,16.75,male,real
+Crohn's disease,11.67,male,real
+ulcerative colitis,12.0,female,real
+Crohn's disease,16.92,male,real
+Crohn's disease,12.33,female,real
+Crohn's disease,10.83,female,real
+Crohn's disease,13.25,male,real
+ulcerative colitis,7.25,male,real
+Crohn's disease,15.83,male,real
+Crohn's disease,14.25,female,real
+ulcerative colitis,16.58,female,real
+Crohn's disease,16.5,male,real
+ulcerative colitis,16.5,male,real
+ulcerative colitis,15.5,male,real
+ulcerative colitis,15.33,male,real
+Crohn's disease,12.67,female,real
+Crohn's disease,6.58,male,real
+Crohn's disease,16.25,female,real
+ulcerative colitis,13.75,male,real
+Crohn's disease,14.08,female,real
+ulcerative colitis,13.75,male,real
+ulcerative colitis,7.42,male,real
+ulcerative colitis,10.83,male,real
+Crohn's disease,12.5,female,real
+ulcerative colitis,15.08,male,real
+ulcerative colitis,9.42,male,real
+Crohn's disease,10.58,male,real
+ulcerative colitis,15.83,male,real
+ulcerative colitis,15.92,male,real
+Crohn's disease,12.75,male,real
+Crohn's disease,13.0,male,real
+ulcerative colitis,16.67,female,real
+ulcerative colitis,17.08,male,real
+Crohn's disease,15.33,male,real
+Crohn's disease,10.83,male,real
+ulcerative colitis,13.58,male,real
+ulcerative colitis,16.33,female,real
+Crohn's disease,11.83,male,real
+ulcerative colitis,15.75,male,real
+Crohn's disease,13.67,female,real
+Crohn's disease,13.17,female,real
+Crohn's disease,13.83,male,real
+Crohn's disease,10.67,male,real
+Crohn's disease,5.42,female,real
+Crohn's disease,11.0,male,real
+ulcerative colitis,14.92,female,real
+ulcerative colitis,16.91,female,real
+Crohn's disease,10.5,male,real
+ulcerative colitis,4.5,female,real
+ulcerative colitis,11.0,male,real
+Crohn's disease,15.75,female,real
+Crohn's disease,9.58,female,real
+ulcerative colitis,14.17,male,real
+ulcerative colitis,3.02,female,synthetic
+Crohn's disease,15.92,male,synthetic
+Crohn's disease,15.24,male,synthetic
+ulcerative colitis,6.16,male,synthetic
+Crohn's disease,9.34,male,synthetic
+Crohn's disease,14.12,male,synthetic
+Crohn's disease,9.86,male,synthetic
+Crohn's disease,13.55,male,synthetic
+ulcerative colitis,8.35,female,synthetic
+Crohn's disease,15.89,male,synthetic
+ulcerative colitis,8.54,female,synthetic
+Crohn's disease,16.66,female,synthetic
+Crohn's disease,13.15,male,synthetic
+Crohn's disease,7.59,male,synthetic
+ulcerative colitis,15.73,male,synthetic
+ulcerative colitis,9.12,female,synthetic
+ulcerative colitis,12.52,female,synthetic
+ulcerative colitis,14.09,male,synthetic
+cntrl,6.37,male,synthetic
+Crohn's disease,7.26,male,synthetic
+ulcerative colitis,12.9,female,synthetic
+Crohn's disease,8.77,male,synthetic
+ulcerative colitis,14.19,female,synthetic
+ulcerative colitis,14.71,male,synthetic
+Crohn's disease,11.06,female,synthetic
+Crohn's disease,14.26,male,synthetic
+Crohn's disease,6.75,male,synthetic
+cntrl,12.58,female,synthetic
+Crohn's disease,13.07,male,synthetic
+ulcerative colitis,13.64,male,synthetic
+Crohn's disease,8.98,female,synthetic
+Crohn's disease,12.42,female,synthetic
+Crohn's disease,7.63,male,synthetic
+ulcerative colitis,14.68,male,synthetic
+Crohn's disease,11.19,female,synthetic
+cntrl,11.13,male,synthetic
+ulcerative colitis,9.41,female,synthetic
+Crohn's disease,10.86,female,synthetic
+ulcerative colitis,15.7,male,synthetic
+Crohn's disease,14.92,male,synthetic
+Crohn's disease,8.71,male,synthetic
+Crohn's disease,8.32,male,synthetic
+Crohn's disease,8.28,female,synthetic
+cntrl,9.48,male,synthetic
+Crohn's disease,10.67,female,synthetic
+ulcerative colitis,13.75,male,synthetic
+Crohn's disease,11.29,male,synthetic
+Crohn's disease,13.81,female,synthetic
+Crohn's disease,4.67,male,synthetic
+Crohn's disease,12.39,male,synthetic
+ulcerative colitis,9.01,male,synthetic
+Crohn's disease,10.19,male,synthetic
+Crohn's disease,14.59,female,synthetic
+ulcerative colitis,10.56,female,synthetic
+Crohn's disease,7.82,male,synthetic
+Crohn's disease,15.67,male,synthetic
+cntrl,5.96,male,synthetic
+Crohn's disease,10.06,male,synthetic
+ulcerative colitis,9.57,female,synthetic
+Crohn's disease,10.76,male,synthetic
+Crohn's disease,13.54,female,synthetic
+Crohn's disease,8.83,female,synthetic
+Crohn's disease,8.53,female,synthetic
+cntrl,11.66,female,synthetic
+Crohn's disease,13.73,female,synthetic
+Crohn's disease,10.9,male,synthetic
+Crohn's disease,11.57,male,synthetic
+Crohn's disease,9.29,male,synthetic
+Crohn's disease,9.07,male,synthetic
+cntrl,15.06,female,synthetic
+cntrl,13.27,male,synthetic
+cntrl,11.27,female,synthetic
+cntrl,9.54,male,synthetic
+ulcerative colitis,14.84,male,synthetic
+ulcerative colitis,8.07,male,synthetic
+ulcerative colitis,14.96,male,synthetic
+Crohn's disease,16.63,male,synthetic
+Crohn's disease,16.34,female,synthetic
+Crohn's disease,13.48,male,synthetic
+ulcerative colitis,12.75,female,synthetic
+Crohn's disease,15.76,female,synthetic
+ulcerative colitis,15.29,male,synthetic
+ulcerative colitis,9.62,female,synthetic
+Crohn's disease,13.52,female,synthetic
+Crohn's disease,13.66,male,synthetic
+Crohn's disease,5.46,female,synthetic
+Crohn's disease,13.22,male,synthetic
+ulcerative colitis,12.25,male,synthetic
+Crohn's disease,9.36,male,synthetic
+Crohn's disease,14.46,male,synthetic
+Crohn's disease,13.65,female,synthetic
+Crohn's disease,17.08,female,synthetic
+ulcerative colitis,12.6,female,synthetic
+Crohn's disease,7.64,male,synthetic
+Crohn's disease,14.32,female,synthetic
+Crohn's disease,15.6,female,synthetic
+Crohn's disease,11.83,male,synthetic
+Crohn's disease,14.0,female,synthetic
+ulcerative colitis,8.22,female,synthetic
+Crohn's disease,8.93,female,synthetic
+Crohn's disease,15.08,female,synthetic
+ulcerative colitis,12.12,male,synthetic
+Crohn's disease,14.12,female,synthetic
+Crohn's disease,9.79,female,synthetic
+Crohn's disease,10.69,male,synthetic
+ulcerative colitis,12.35,male,synthetic
+Crohn's disease,9.84,female,synthetic
+cntrl,8.32,male,synthetic
+ulcerative colitis,13.76,female,synthetic
+ulcerative colitis,7.19,male,synthetic
+ulcerative colitis,15.36,male,synthetic
+Crohn's disease,14.96,female,synthetic
+Crohn's disease,16.68,male,synthetic
+ulcerative colitis,15.08,female,synthetic
+cntrl,8.83,male,synthetic
+Crohn's disease,8.83,male,synthetic
+cntrl,7.95,male,synthetic
+Crohn's disease,15.07,male,synthetic
+Crohn's disease,11.4,female,synthetic
+Crohn's disease,11.81,male,synthetic
+Crohn's disease,12.49,male,synthetic
+ulcerative colitis,16.85,male,synthetic
+cntrl,8.65,female,synthetic
+Crohn's disease,16.01,male,synthetic
+Crohn's disease,7.29,female,synthetic
+Crohn's disease,13.6,female,synthetic
+cntrl,14.86,male,synthetic
+Crohn's disease,17.0,male,synthetic
+Crohn's disease,15.48,female,synthetic
+Crohn's disease,8.3,male,synthetic
+ulcerative colitis,11.88,female,synthetic
+Crohn's disease,8.31,female,synthetic
+ulcerative colitis,10.48,male,synthetic
+cntrl,13.25,male,synthetic
+Crohn's disease,8.12,female,synthetic
+Crohn's disease,15.11,male,synthetic
+Crohn's disease,17.08,male,synthetic
+cntrl,4.5,male,synthetic
+cntrl,15.0,female,synthetic
+Crohn's disease,13.28,male,synthetic
+Crohn's disease,7.43,male,synthetic
+Crohn's disease,12.59,female,synthetic
+Crohn's disease,17.08,female,synthetic
+Crohn's disease,15.38,male,synthetic
+Crohn's disease,12.33,female,synthetic
+Crohn's disease,8.98,female,synthetic
+Crohn's disease,12.26,male,synthetic
+Crohn's disease,11.71,male,synthetic
+Crohn's disease,4.98,male,synthetic
+ulcerative colitis,16.49,female,synthetic
+cntrl,8.72,female,synthetic
+cntrl,12.99,male,synthetic
+cntrl,14.55,female,synthetic
+Crohn's disease,17.08,female,synthetic
+Crohn's disease,14.35,male,synthetic
+Crohn's disease,14.9,female,synthetic
+Crohn's disease,9.56,female,synthetic
+cntrl,10.19,female,synthetic
+ulcerative colitis,11.68,male,synthetic
+Crohn's disease,13.6,male,synthetic
+Crohn's disease,13.54,male,synthetic
+Crohn's disease,11.98,male,synthetic
+ulcerative colitis,11.8,male,synthetic
+cntrl,15.32,male,synthetic
+Crohn's disease,14.2,male,synthetic
+Crohn's disease,8.94,male,synthetic
+Crohn's disease,15.42,female,synthetic
+ulcerative colitis,10.56,male,synthetic
+Crohn's disease,6.0,female,synthetic
+Crohn's disease,8.04,male,synthetic
+Crohn's disease,7.93,male,synthetic
+cntrl,7.73,female,synthetic
+cntrl,10.83,male,synthetic
+Crohn's disease,14.45,female,synthetic
+Crohn's disease,9.57,female,synthetic
+ulcerative colitis,12.94,female,synthetic
+ulcerative colitis,7.32,female,synthetic
+Crohn's disease,11.78,female,synthetic
+Crohn's disease,8.13,female,synthetic
+Crohn's disease,15.37,female,synthetic
+Crohn's disease,15.18,male,synthetic
+Crohn's disease,15.62,female,synthetic
+ulcerative colitis,15.46,female,synthetic
+Crohn's disease,16.92,female,synthetic
+Crohn's disease,12.56,male,synthetic
+Crohn's disease,4.46,female,synthetic
+Crohn's disease,6.03,male,synthetic
+Crohn's disease,14.72,female,synthetic
+Crohn's disease,14.84,male,synthetic
+ulcerative colitis,5.74,male,synthetic
+Crohn's disease,10.44,male,synthetic
+Crohn's disease,8.75,male,synthetic
+cntrl,11.34,female,synthetic
+Crohn's disease,13.17,male,synthetic
+Crohn's disease,14.79,male,synthetic
+ulcerative colitis,9.34,male,synthetic
+Crohn's disease,15.29,male,synthetic
+Crohn's disease,15.05,male,synthetic
+Crohn's disease,8.43,male,synthetic
+Crohn's disease,11.83,female,synthetic
+ulcerative colitis,16.86,male,synthetic
+ulcerative colitis,13.56,female,synthetic
+ulcerative colitis,15.16,female,synthetic
+Crohn's disease,12.09,male,synthetic
+Crohn's disease,14.7,female,synthetic
+ulcerative colitis,12.55,male,synthetic
+Crohn's disease,16.21,female,synthetic
+Crohn's disease,6.29,female,synthetic
+Crohn's disease,14.89,female,synthetic
+Crohn's disease,17.08,female,synthetic
+ulcerative colitis,14.1,male,synthetic
+Crohn's disease,15.21,male,synthetic
+cntrl,9.83,male,synthetic
+ulcerative colitis,14.55,male,synthetic
+Crohn's disease,7.33,female,synthetic
+Crohn's disease,15.58,female,synthetic
+ulcerative colitis,9.57,male,synthetic
+Crohn's disease,5.16,female,synthetic
+cntrl,7.86,male,synthetic
+ulcerative colitis,10.09,female,synthetic
+Crohn's disease,17.08,male,synthetic
+ulcerative colitis,15.11,male,synthetic
+Crohn's disease,8.39,female,synthetic
+Crohn's disease,9.6,male,synthetic
+cntrl,15.42,female,synthetic
+Crohn's disease,16.89,male,synthetic
+Crohn's disease,17.08,female,synthetic
+ulcerative colitis,9.95,male,synthetic
+Crohn's disease,12.31,male,synthetic
+Crohn's disease,8.09,female,synthetic
+Crohn's disease,14.39,male,synthetic
+Crohn's disease,14.8,male,synthetic
+Crohn's disease,13.8,male,synthetic
+Crohn's disease,17.08,male,synthetic
+Crohn's disease,16.7,male,synthetic
+Crohn's disease,11.23,male,synthetic
+Crohn's disease,12.28,male,synthetic
+ulcerative colitis,10.6,female,synthetic
+Crohn's disease,11.25,male,synthetic
+Crohn's disease,5.67,male,synthetic
+ulcerative colitis,16.45,male,synthetic
+Crohn's disease,8.4,male,synthetic
+ulcerative colitis,16.61,female,synthetic
+Crohn's disease,6.34,male,synthetic
+Crohn's disease,14.94,female,synthetic
+Crohn's disease,12.92,male,synthetic
+Crohn's disease,11.98,female,synthetic
+Crohn's disease,9.01,female,synthetic
+Crohn's disease,13.48,female,synthetic
+Crohn's disease,15.31,male,synthetic
+ulcerative colitis,16.01,female,synthetic
+Crohn's disease,13.34,male,synthetic
+ulcerative colitis,14.38,female,synthetic
+Crohn's disease,15.62,female,synthetic
+Crohn's disease,15.48,female,synthetic
+Crohn's disease,13.96,male,synthetic
+Crohn's disease,12.37,male,synthetic
+cntrl,6.22,male,synthetic
+Crohn's disease,15.93,female,synthetic
+ulcerative colitis,14.43,male,synthetic
+cntrl,11.54,male,synthetic
+Crohn's disease,8.97,male,synthetic
+cntrl,12.43,male,synthetic
+cntrl,14.18,female,synthetic
+Crohn's disease,8.74,male,synthetic
+cntrl,13.55,male,synthetic
+Crohn's disease,14.61,female,synthetic
+cntrl,12.93,male,synthetic
+Crohn's disease,9.96,female,synthetic
+Crohn's disease,17.08,female,synthetic
+cntrl,12.83,male,synthetic
+Crohn's disease,7.4,male,synthetic
+Crohn's disease,13.99,male,synthetic
+ulcerative colitis,16.56,female,synthetic
+Crohn's disease,12.78,male,synthetic
+Crohn's disease,8.5,male,synthetic
+Crohn's disease,13.36,female,synthetic
+ulcerative colitis,9.72,female,synthetic
+Crohn's disease,8.98,female,synthetic
+cntrl,10.07,male,synthetic
+Crohn's disease,4.12,female,synthetic
+Crohn's disease,9.59,female,synthetic
+Crohn's disease,9.73,female,synthetic
+Crohn's disease,15.71,male,synthetic
+Crohn's disease,10.03,female,synthetic
+Crohn's disease,9.01,male,synthetic
+cntrl,8.96,male,synthetic
+ulcerative colitis,12.89,female,synthetic
+Crohn's disease,13.37,female,synthetic
+Crohn's disease,16.74,male,synthetic
+ulcerative colitis,6.52,male,synthetic
+Crohn's disease,13.8,female,synthetic
+Crohn's disease,3.22,female,synthetic
+Crohn's disease,13.37,female,synthetic
+Crohn's disease,8.89,male,synthetic
+Crohn's disease,17.08,male,synthetic
+Crohn's disease,10.94,male,synthetic
+Crohn's disease,14.81,female,synthetic
+Crohn's disease,16.55,female,synthetic
+Crohn's disease,12.43,male,synthetic
+Crohn's disease,15.32,male,synthetic
+Crohn's disease,11.73,male,synthetic
+ulcerative colitis,14.3,female,synthetic
+Crohn's disease,14.83,male,synthetic
+Crohn's disease,15.3,male,synthetic
+Crohn's disease,12.98,male,synthetic
+Crohn's disease,14.48,female,synthetic
+Crohn's disease,12.28,female,synthetic
+Crohn's disease,11.59,female,synthetic
+ulcerative colitis,8.72,male,synthetic
+ulcerative colitis,5.31,female,synthetic
+Crohn's disease,16.1,female,synthetic
+Crohn's disease,7.44,female,synthetic
+ulcerative colitis,9.88,female,synthetic
+ulcerative colitis,3.02,male,synthetic
+ulcerative colitis,16.86,female,synthetic
+cntrl,10.86,male,synthetic
+Crohn's disease,9.1,female,synthetic
+Crohn's disease,9.45,female,synthetic
+Crohn's disease,10.63,female,synthetic
+ulcerative colitis,11.44,male,synthetic
+cntrl,9.48,male,synthetic

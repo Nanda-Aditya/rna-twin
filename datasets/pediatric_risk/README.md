@@ -2,8 +2,7 @@
 
 Ileal biopsies from treatment-naive children in the RISK pediatric inflammatory bowel disease
 inception cohort: 322 samples, 43,790 genes, 4 clinical columns. `real_data/` holds the real
-cohort and its split manifest; `dbTwin/` holds the benchmark settings, report, and saved
-outputs. The synthetic CSVs are on [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin).
+cohort and its split manifest; `bench_metrics.yaml` holds the benchmark settings, and each model folder (`dbTwin/`, `GaussianCopula/`, `deid10/`, `deid40/`) its saved metrics and figures. The synthetic CSVs are on [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin).
 
 ## Source
 

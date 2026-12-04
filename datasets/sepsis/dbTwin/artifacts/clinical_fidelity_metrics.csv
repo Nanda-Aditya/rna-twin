@@ -1,5 +1,7 @@
 target_class,variable,variable_type,metric,metric_value,n_real,n_synthetic
-No-Sepsis,age,continuous,total_variation_distance,0.11956521739130435,92,92
-No-Sepsis,sex,categorical,total_variation_distance,0.0,92,92
-SepsisBSI,age,continuous,total_variation_distance,0.11666666666666667,60,60
-SepsisBSI,sex,categorical,total_variation_distance,0.0,60,60
+No-Sepsis,age,continuous,total_variation_distance,0.09782608695652172,92,92
+No-Sepsis,sex,categorical,total_variation_distance,0.021739130434782594,92,92
+No-Sepsis,ethnicity,categorical,total_variation_distance,0.01086956521739127,92,92
+SepsisBSI,age,continuous,total_variation_distance,0.2,60,60
+SepsisBSI,sex,categorical,total_variation_distance,0.033333333333333326,60,60
+SepsisBSI,ethnicity,categorical,total_variation_distance,0.016666666666666635,60,60

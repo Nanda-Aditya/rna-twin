@@ -17,6 +17,7 @@ from bench_utils.de_ml_utils import compute_shap_correlation
 from bench_utils.expression import log_cpm, n_ml_features, top_variable_genes
 from bench_utils.gexp_de import gexp_de
 from bench_utils.ml_wrapper import train_trtr_tstr
+from bench_utils.pathways import hallmark_sets, pathway_metric_rows, prerank_gsea
 from bench_utils.privacy_metrics import compute_dcr
 from bench_utils.umap_coexp import (
     compute_coexpression_artifacts,
@@ -33,7 +34,7 @@ parser.add_argument("--anchor-cols", required=True)
 parser.add_argument("--qi-cols", nargs="*", required=True)
 parser.add_argument("--n-genes-aux", type=int, default=50)
 parser.add_argument("--n-genes-secret", type=int, default=50)
-parser.add_argument("--n-genes-de", type=int, default=6000,
+parser.add_argument("--n-genes-de", type=int, default=-1,
                     help="Number of DE genes; -1 uses all genes.")
 parser.add_argument("--contrast", nargs=3, action="append",
                     metavar=("COLUMN", "CASE", "REFERENCE"))
@@ -194,6 +195,23 @@ for contrast_index, (column, case, reference) in enumerate(contrasts):
         result = gexp_de(frame[[*de_genes, column]], column, (case, reference)).reindex(de_genes)
         artifacts[f"full_c{contrast_index}_{kind}_lfc"] = result["log2FoldChange"].to_numpy()
         artifacts[f"full_c{contrast_index}_{kind}_padj"] = result["padj"].to_numpy()
+        artifacts[f"full_c{contrast_index}_{kind}_stat"] = result["stat"].to_numpy()
+
+# Preranked Hallmark GSEA ranks both cohorts over the same genes: those kept by the DE
+# expression filter with a finite Wald statistic in real and synthetic data.
+artifacts["full_gsea_terms"] = np.asarray(sorted(hallmark_sets()), dtype=str)
+gsea = []
+for contrast_index, (column, case, reference) in enumerate(contrasts):
+    stats = {kind: artifacts[f"full_c{contrast_index}_{kind}_stat"]
+             for kind in ("real", "synthetic")}
+    ranked = artifacts["full_de_expression_mask"] & np.isfinite(stats["real"]) & np.isfinite(
+        stats["synthetic"])
+    for kind, stat in stats.items():
+        result = prerank_gsea(stat[ranked], de_genes[ranked])
+        artifacts[f"full_c{contrast_index}_{kind}_nes"] = result["nes"].to_numpy()
+        artifacts[f"full_c{contrast_index}_{kind}_fdr"] = result["fdr"].to_numpy()
+        gsea.append(result.rename_axis("term").reset_index().assign(
+            contrast=f"{case}_vs_{reference}", column=column, source=kind))
 
 rows = []
 for metric, (section, metric_values) in values.items():
@@ -227,6 +245,10 @@ de_rows, de_lfc_r = de_metric_rows(artifacts, contrasts, artifacts["full_de_expr
 rows.extend(de_rows)
 for contrast_index, r in enumerate(de_lfc_r):
     artifacts[f"full_c{contrast_index}_lfc_pearson"] = np.asarray(r)
+gsea_rows, gsea_nes_r = pathway_metric_rows(artifacts, contrasts)
+rows.extend(gsea_rows)
+for contrast_index, r in enumerate(gsea_nes_r):
+    artifacts[f"full_c{contrast_index}_nes_pearson"] = np.asarray(r)
 
 args.output_dir.mkdir(parents=True, exist_ok=True)
 metrics = pd.DataFrame(
@@ -250,6 +272,7 @@ pd.DataFrame(attribute_inference).to_csv(
     args.output_dir / "attribute_inference.csv", index=False
 )
 pd.DataFrame(dcr).to_csv(args.output_dir / "dcr.csv", index=False)
+pd.concat(gsea).to_csv(args.output_dir / "gsea.csv", index=False)
 clinical_metrics.to_csv(args.output_dir / "clinical_fidelity_metrics.csv", index=False)
 clinical_data.to_csv(args.output_dir / "clinical_fidelity_data.csv", index=False)
 artifacts["class_labels"] = np.asarray(class_labels, dtype=str)

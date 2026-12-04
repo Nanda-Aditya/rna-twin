@@ -22,6 +22,7 @@ from bench_utils.config import (
 from bench_utils.clinical_fidelity import plot_clinical_fidelity, tvd_noise_band
 from bench_utils.expression import log_cpm
 from bench_utils.plot_utils_de import de_bar_plots
+from bench_utils.pathways import plot_gsea_scatter
 from bench_utils.plot_utils_ml import MODEL_COLORS, shap_plots
 from bench_utils.plot_utils_privacy import (
     plot_attribute_inference,
@@ -46,6 +47,8 @@ with np.load(args.output_dir / "benchmark_artifacts.npz", allow_pickle=False) as
         "shap_mean_r", "shap_mean_sp_rho", "shap_raw_correlations_r",
         "shap_raw_correlations_sp", "shap_signal_failures")):
         raise ValueError("Saved SHAP metrics are outdated; rerun compute_metrics.py")
+    if "full_gsea_terms" not in data:
+        raise ValueError("Saved metrics lack pathway (GSEA) results; rerun compute_metrics.py")
     if "full_de_genes" not in data:
         raise ValueError("Saved fidelity artifacts are fold-based; rerun compute_metrics.py")
     gene_counts = load_gene_counts(args.bench_config, data)
@@ -121,6 +124,7 @@ with np.load(args.output_dir / "benchmark_artifacts.npz", allow_pickle=False) as
                 for label, threshold in zip(("strict", "relaxed"), synthetic_de)]],
             colors=["black", dbtwin_color * 0.65, dbtwin_color],
             title=title), f"gene_counts_{index}")
+        _save(plot_gsea_scatter(data, index, title), f"gsea_{index}")
 
     target = str(data["target"])
     anchor_cols = [column for column in data["anchor_cols"].tolist()

@@ -33,6 +33,15 @@ def de_label(threshold):
     return "padj_0" + f"{threshold:.3f}"[2:].removesuffix("0")
 
 
+def contrast_names(contrasts):
+    """Metric names of [(column, case, reference)]; the column appears only for repeated pairs."""
+    from collections import Counter
+
+    pairs = Counter(contrast[1:] for contrast in contrasts)
+    return [f"{column + '_' if pairs[(case, reference)] > 1 else ''}{case}_vs_{reference}"
+            for column, case, reference in contrasts]
+
+
 def de_metric_rows(artifacts, contrasts, gene_mask=None):
     """Return metrics.csv DE rows and the log2FC Pearson r of each full-cohort contrast.
 
@@ -40,14 +49,10 @@ def de_metric_rows(artifacts, contrasts, gene_mask=None):
     (case, reference) pair repeats. DE uses the full cohorts once: one split, zero spread.
     The slope is the least-squares fit of synthetic on real log2FC over real DE genes.
     """
-    from collections import Counter
     import numpy as np
 
-    pair_counts = Counter(contrast[1:] for contrast in contrasts)
     rows, lfc_r = [], []
-    for index, (column, case, reference) in enumerate(contrasts):
-        repeated = pair_counts[(case, reference)] > 1
-        name = f"DE_{column + '_' if repeated else ''}{case}_vs_{reference}"
+    for index, name in enumerate(f"DE_{name}" for name in contrast_names(contrasts)):
         real_sig, synthetic_sig = de_sets(artifacts, index, gene_mask)
         x = artifacts[f"full_c{index}_real_lfc"][real_sig]
         y = artifacts[f"full_c{index}_synthetic_lfc"][real_sig]

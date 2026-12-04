@@ -38,7 +38,7 @@ if missing:
             webbrowser.open(url)
             input("After accepting the DUA in your browser, press Enter to continue: ")
             api.auth_check(repo, repo_type="dataset")
-        revision = api.repo_info(repo, repo_type="dataset", revision="v1.0.0").sha
+        revision = api.repo_info(repo, repo_type="dataset", revision="v2.0").sha
         for filename, destination, output in missing:
             print(f"Downloading {filename}", flush=True)
             cached = hf_hub_download(repo, filename, repo_type="dataset",
@@ -65,5 +65,6 @@ if missing:
 else:
     print("All 18 synthetic CSVs are already present; no HF download needed.")
 
-print("Ready: .venv and .venv_anonymeter are set up and all synthetic datasets are present.")
-print("Run the benchmark with: uv run python scripts/run_pipe.py")
+print("Ready: .venv and .venv_anonymeter are set up and the dbTwin synthetic datasets are present.")
+print("Run the benchmark with: uv run python scripts/run_pipe.py --model dbTwin")
+print("For the baselines, regenerate them first with generator/ (see the README).")

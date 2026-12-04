@@ -13,7 +13,8 @@ def gexp_de(frame, column, contrast):
     outliers are replaced and refit as in R DESeq2 (`refit_cooks=True`, for levels with at
     least 7 samples); genes still flagged, and genes removed by independent filtering, have
     padj NaN. Returns one row per gene: `log2FoldChange` (case relative to reference, not
-    shrunk) and `padj` (Benjamini-Hochberg adjusted Wald p-value).
+    shrunk), `padj` (Benjamini-Hochberg adjusted Wald p-value) and `stat` (Wald
+    statistic, the GSEA ranking).
     """
     frame = frame.loc[frame[column].notna()]
     labels = frame[column].astype(str)
@@ -29,4 +30,4 @@ def gexp_de(frame, column, contrast):
         dds.deseq2()
     stats = DeseqStats(dds, contrast=["condition", case, reference], quiet=True)
     stats.summary()
-    return stats.results_df[["log2FoldChange", "padj"]]
+    return stats.results_df[["log2FoldChange", "padj", "stat"]]

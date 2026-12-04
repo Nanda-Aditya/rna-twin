@@ -5,26 +5,35 @@ Three synthetic bulk RNA-seq cohorts, publicly released with the evidence needed
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![Code: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-green.svg)](LICENSE)
 [![Data: CC BY-NC 4.0](https://img.shields.io/badge/data-CC%20BY--NC%204.0-lightgrey.svg)](hf/LICENSE)
+<!-- TODO (Event 2): switch the badge to the v2 preprint DOI (/v2) once it is posted. -->
 [![Preprint: Research Square](https://img.shields.io/badge/preprint-10.21203%2Frs.3.rs--11732548%2Fv1-b31b1b.svg)](https://doi.org/10.21203/rs.3.rs-11732548/v1)
 [![Hugging Face dataset](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-NandaAditya%2Frna--twin-yellow.svg)](https://huggingface.co/datasets/NandaAditya/rna-twin)
 
-We generated synthetic versions of three public cohorts with dbTwin: pediatric inflammatory
-bowel disease (RISK), sepsis, and lung adenocarcinoma (TCGA-LUAD). A synthetic cohort can match
-real expression distributions and still give different answers, so the benchmark tests the
-answers directly. For each cohort, it compares synthetic and real data on gene co-expression,
-differential expression, classifiers scored on held-out real patients, and the genes those
-classifiers rely on (SHAP). It also runs two empirical privacy attacks and writes everything to
-a PDF report.
 
-This repository holds the benchmark code, the real cohorts, and the saved results. The
-synthetic cohorts are on [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin),
-available to anyone who accepts a short data use agreement.
+Patient-level clinico-transcriptomic cohorts drive biomarker discovery, patient stratification and model training, but most remain siloed because expression profiles and linked clinical metadata carry re-identification risk. Synthetic RNA-seq cohorts that capture population structure without retaining individual records could be shared instead, but only if they reproduce the results of standard translational analyses. We asked whether synthetic cohorts meet this bar.
+
+We generated synthetic versions of three public cohorts with dbTwin: pediatric
+inflammatory bowel disease (RISK), sepsis, and lung adenocarcinoma (TCGA-LUAD). For each cohort, it compares synthetic and real data on gene co-expression, differential expression (vanilla and age/sex-adjusted), Hallmark pathway enrichment, classifiers scored on held-out real patients, and the genes those classifiers rely on (SHAP). It also runs two empirical privacy attacks. Three other models are scored the same way, on the same folds: a Gaussian copula and two noise models (Noise10, Noise40).
+
+This repository holds the benchmark code, the real cohorts, the baseline generators, and the saved
+metrics and figures. The dbTwin synthetic cohorts are on
+[Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin), available to anyone who
+accepts a short data use agreement. The baseline synthetic cohorts can be regenerated from the
+real data with the generators in `generator/` (see [Reproducing the baselines](#reproducing-the-baselines)).
+
+> [!NOTE]
+> **This is v2, the latest version of dbTwin.** Every cohort was regenerated and every benchmark
+> rerun. It supersedes the November 2026 results, and a revised preprint describing v2 is in
+> preparation. The results in the
+> [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) (v1) correspond to GitHub tag
+> [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging Face
+> revision `v1.0.0`.
 
 ![Joint UMAP and gene co-expression for the sepsis cohort](datasets/sepsis/dbTwin/artifacts/figs/expression_fidelity.png)
 
-*Sepsis cohort. (A) Real and synthetic samples embedded in a single UMAP fit. (B) Correlations
-among the 500 most variable genes, real below the diagonal and synthetic above, in the same gene
-order.*
+*Sepsis cohort, dbTwin 2.0. (A) Real and synthetic samples embedded in a single UMAP fit.
+(B) Correlations among the 500 most variable genes, real below the diagonal and synthetic above, in
+the same gene order.*
 
 ## Quick start
 
@@ -36,100 +45,76 @@ order.*
    cd rna-twin
    ```
 
-2. Download the synthetic data and run the benchmark on one cohort:
+2. Download the synthetic data and run the benchmark on one release:
 
    ```sh
    uv run python get_data.py
-   uv run python scripts/run_pipe.py sepsis
+   uv run python scripts/run_pipe.py sepsis --model dbTwin
    ```
 
    `get_data.py` sets up both Python environments and asks you to log in to Hugging Face. If you
    have not yet accepted the data use agreement, it opens the
    [dataset page](https://huggingface.co/datasets/NandaAditya/rna-twin) and waits while you do.
 
-The full run recomputes every metric from the real and synthetic CSVs and takes 1 to 2 hours per
-cohort. To rebuild only the figures and the PDF from the saved metrics, add `--no-full-compute`;
-this takes under a minute.
-
-The report is written to `datasets/sepsis/dbTwin/benchmark_report_sepsis.pdf`. In the same
-folder, `artifacts/figs/` holds the figures and `artifacts/metrics.csv` the summary metrics.
+The full run recomputes every metric from the real and synthetic CSVs and takes 1-2 hours per
+cohort. To rebuild only the figures from the saved metrics, add `--steps figs`; this takes about
+a minute. Outputs go to `datasets/<cohort>/<model>/artifacts/`: `metrics.csv` and the other
+metric tables, and the figures in `figs/`. There is no PDF report in v2.
 
 ## Results
 
-All numbers below come from the reports in this repository, generated on November 2 and 3, 2026.
-Co-expression, UMAP, and DE compare the full synthetic cohort with the full real cohort once.
-Values with ± are the mean ± SD over five outer splits. ✅ marks a pass against the report's
-fixed thresholds (see [How we evaluate](#how-we-evaluate)).
+Saved metrics for every cohort and model, in [`datasets/metrics_summary.csv`](datasets/metrics_summary.csv).
+Co-expression, UMAP and DE compare the full synthetic cohort with the full real cohort once; the
+other columns are means over five outer splits. Per-contrast DE (vanilla and age/sex-adjusted)
+for dbTwin is in [`datasets/results_dbTwin.csv`](datasets/results_dbTwin.csv).
 
-| | Pass if | [Pediatric RISK](datasets/pediatric_risk/dbTwin/benchmark_report_pediatric_risk.pdf) | [Sepsis](datasets/sepsis/dbTwin/benchmark_report_sepsis.pdf) | [TCGA-LUAD](datasets/tcga_luad/dbTwin/benchmark_report_tcga_luad.pdf) |
-|---|---|---:|---:|---:|
-| Co-expression Spearman ρ | ≥ 0.8 | 0.996 ✅ | 0.965 ✅ | 0.940 ✅ |
-| UMAP MMD | ≤ 0.1 | 0.022 ✅ | 0.037 ✅ | 0.020 ✅ |
-| ROC-AUC, real-trained (TRTR) | reference | 0.880 ± 0.032 | 0.894 ± 0.032 | 0.573 ± 0.036 |
-| ROC-AUC, synthetic-trained (TSTR) | ≥ TRTR − 0.05 | 0.878 ± 0.035 ✅ | 0.893 ± 0.027 ✅ | 0.573 ± 0.044 ✅ |
-| SHAP Pearson r | ≥ 0.8 | 0.949 ± 0.012 ✅ | 0.881 ± 0.043 ✅ | 0.828 ± 0.056 ✅ |
+| Cohort | Model | Co-expr. ρ | UMAP MMD | AUC TRTR | AUC TSTR | SHAP ρ | DE log2FC r | DCR ratio | Attr. inf. (age, sex) | Attr. inf. (+genes) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Pediatric RISK | dbTwin 2.0 | 0.995 | 0.033 | 0.880 | 0.872 | 0.87 | 0.972 | 1.11 | 0.044 | 0.073 |
+| Pediatric RISK | Gaussian copula | 0.993 | 0.102 | 0.880 | 0.839 | 0.38 | 0.555 | 1.05 | 0.034 | 0.051 |
+| Pediatric RISK | Noise10 | 1.000 | 0.010 | 0.880 | 0.883 | 0.60 | 0.968 | 0.13 | 0.221 | 0.344 |
+| Pediatric RISK | Noise40 | 0.997 | 0.024 | 0.880 | 0.746 | 0.14 | 0.766 | 0.56 | 0.058 | 0.098 |
+| Sepsis | dbTwin 2.0 | 0.974 | 0.036 | 0.894 | 0.893 | 0.84 | 0.997 | 0.97 | 0.059 | 0.100 |
+| Sepsis | Gaussian copula | 0.943 | 0.101 | 0.894 | 0.884 | 0.58 | 0.952 | 1.05 | 0.086 | 0.089 |
+| Sepsis | Noise10 | 0.999 | 0.013 | 0.894 | 0.897 | 0.59 | 0.979 | 0.15 | 0.207 | 0.355 |
+| Sepsis | Noise40 | 0.980 | 0.026 | 0.894 | 0.675 | 0.09 | 0.256 | 0.62 | 0.072 | 0.148 |
+| TCGA-LUAD | dbTwin 2.0 | 0.965 | 0.046 | 0.573 | 0.572 | 0.84 | 0.972 | 1.02 | 0.023 | 0.047 |
+| TCGA-LUAD | Gaussian copula | 0.955 | 0.083 | 0.573 | 0.545 | 0.27 | 0.773 | 1.06 | 0.020 | 0.028 |
+| TCGA-LUAD | Noise10 | 0.999 | 0.011 | 0.573 | 0.529 | 0.45 | 0.889 | 0.13 | 0.057 | 0.266 |
+| TCGA-LUAD | Noise40 | 0.988 | 0.015 | 0.573 | 0.535 | 0.04 | 0.259 | 0.40 | 0.030 | 0.098 |
 
-TRTR models are trained on real data and TSTR models on synthetic data. Both are tested on the
-same held-out real patients, whom the generator never saw. Synthetic-trained classifiers matched
-real-trained ones in all three cohorts and relied on the same genes. Tumour stage in TCGA-LUAD is
-hard to predict even from real data, and the synthetic cohort reproduced that ceiling rather
-than inflating it.
-
-**Differential expression.** DESeq2 runs separately on the full real and full synthetic cohorts.
-Log2FC r and slope compare synthetic with real fold changes over all real DE genes; a slope below
-1 means synthetic effects are shrunk toward zero. Recall is the share of real DE genes that are
-also significant in the synthetic cohort at the relaxed rule.
-
-| Cohort | Contrast | Real DE genes | log2FC r (≥ 0.8) | Slope | Recall (≥ 80%) |
-|---|---|---:|---:|---:|---:|
-| Pediatric RISK | Crohn's disease vs control | 5,641 | 0.993 ✅ | 1.00 | 96% ✅ |
-| Pediatric RISK | Ulcerative colitis vs control | 1,169 | 0.980 ✅ | 0.95 | 82% ✅ |
-| Sepsis | SepsisBSI vs No-Sepsis | 2,743 | 0.994 ✅ | 1.01 | 97% ✅ |
-| TCGA-LUAD | KRAS, 0 vs 1 | 1,121 | 0.961 ✅ | 0.94 | 92% ✅ |
-| TCGA-LUAD | EGFR, 0 vs 1 | 1,369 | 0.970 ✅ | 0.92 | 93% ✅ |
-| TCGA-LUAD | STK11, 0 vs 1 (not an anchor column, not graded) | 2,586 | 0.883 | 0.70 | 69% |
-
-Effect sizes kept their real magnitude in every anchored contrast (slope 0.92 to 1.01). STK11 is
-the instructive exception, and the only contrast on a column not declared as an anchor column.
-Its effect sizes still correlated with the real ones (r = 0.88) but shrank by about 30%, and
-recall fell to 69%. This is how dbTwin is designed to behave: associations with anchor columns
-are preserved with high fidelity, and associations with other columns only partially.
-
-**Privacy.**
-
-| | Pediatric RISK | Sepsis | TCGA-LUAD |
-|---|---:|---:|---:|
-| DCR 5th-percentile ratio | 0.916 ± 0.011 | 1.056 ± 0.035 | 1.047 ± 0.012 |
-| Excess training success, attacker knows age and sex | 0.029 | 0.066 | 0.028 |
-| Excess training success, attacker also knows 100 genes | 0.094 | 0.112 | 0.143 |
-| Secrets with excess > 0.2 (age and sex / + 100 genes) | 0 / 1 | 0 / 0 | 0 / 3 |
-
-DCR checks for memorization. A ratio near 1 means synthetic samples sit no closer to training
-patients than training patients sit to each other. Attribute inference asks whether the
-synthetic cohort helps an attacker learn something new about a real training patient. Excess
-training success is the attack's success rate on training patients minus its rate on held-out
-patients, and the two excess rows report the median of the 10 highest per-secret means. An
-attacker who knows only age and sex gains little (0.028 to 0.066); one who also holds 100 genes
-measured on the patient's own sample gains more (0.094 to 0.143). Neither test proves privacy.
+TRTR models are trained on real data and TSTR models on synthetic data; both are tested on the
+same held-out real patients, whom the generator never saw. DCR ratio near 1 means synthetic
+samples sit no closer to training patients than training patients sit to each other; the noise
+models fall far below 1 because their records are perturbed copies of real patients. Attribute
+inference reports excess training success (median of the 10 highest per-secret means). Neither
+privacy test proves privacy.
 
 ## The cohorts
 
 dbTwin (dbTwin, Inc.) is a proprietary ML-based generator for clinico-transcriptomic data. It
-works directly on full-transcriptome expression and clinical metadata tables. It optionally
-takes up to 8 anchor columns, the clinical or translational variables the analyst cares about
-most, and prioritizes downstream fidelity on those.
+works directly on full-transcriptome expression and clinical metadata tables. It optionally takes
+anchor columns, the clinical or translational variables the analyst cares about most, and
+prioritizes downstream fidelity on those. In v2, every clinical column is an anchor. The generator
+itself is not part of this repository.
 
-| Folder | Source | Samples | Genes | Clinical columns | Prediction target | Anchor columns |
-|---|---|---:|---:|---:|---|---|
-| `pediatric_risk` | RISK pediatric IBD, [GSE57945](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE57945) | 322 | 43,790 | 4 | `sample_disease`: Crohn's, UC, control | disease, age, sex |
-| `sepsis` | [GSE189400](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE189400) | 152 | 27,097 | 4 | `Classification`: SepsisBSI vs No-Sepsis | classification, age, sex |
-| `tcga_luad` | TCGA-LUAD, [cBioPortal PanCancer Atlas](https://www.cbioportal.org/study/summary?id=luad_tcga_pan_can_atlas_2018) | 510 | 19,719 | 10 | `clinical_stage_clean`: I, II, advanced | EGFR, KRAS, stage, age, sex |
+| Folder | Source | Samples | Genes | Clinical columns | Prediction target |
+|---|---|---:|---:|---:|---|
+| `pediatric_risk` | RISK pediatric IBD, [GSE57945](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE57945) | 322 | 43,790 | 4 | `sample_disease`: Crohn's, UC, control |
+| `sepsis` | [GSE189400](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE189400) | 152 | 27,097 | 4 | `Classification`: SepsisBSI vs No-Sepsis |
+| `tcga_luad` | TCGA-LUAD, [cBioPortal PanCancer Atlas](https://www.cbioportal.org/study/summary?id=luad_tcga_pan_can_atlas_2018) | 510 | 19,719 | 10 | `clinical_stage_clean`: I, II, advanced |
 
-Each cohort comes with six synthetic files:
+| Model (folder) | What it is |
+|---|---|
+| dbTwin 2.0 (`dbTwin`) | The released synthetic cohorts |
+| Gaussian copula (`GaussianCopula`) | log1p → z → lossless SVD; copula on clinical columns + PC scores; per-gene quantile map back to real marginals ([`generator/gen_copula.py`](generator/gen_copula.py)) |
+| Noise10 / Noise40 (`deid10` / `deid40`) | Toy noise baselines: flip 10% / 40% of each clinical column, add Gaussian noise (0.1 / 0.4 × gene SD) on log1p expression, shuffle rows ([`generator/gen_deid.py`](generator/gen_deid.py)) |
+
+Each release comes with six synthetic files:
 
 - **One full synthetic cohort**, with the same size and columns as the real cohort. This is the
-  one to use for analysis. The benchmark uses it for the clinical, co-expression, UMAP, and DE
-  comparisons.
+  one to use for analysis. The benchmark uses it for the clinical, co-expression, UMAP, DE and
+  pathway comparisons.
 - **Five fold cohorts**, each generated from one real training split only. The benchmark tests
   each against its matching held-out real split for TSTR, SHAP, and privacy. Splits 0 to 4 in
   `real_data/split_manifest.csv` correspond to fold files 1 to 5.
@@ -147,19 +132,21 @@ steps, and clinical column codings.
 
 ## How we evaluate
 
-All expression analyses except DE use log2(CPM + 1), with CPM computed from each sample's total
-counts.
+All expression analyses except DE and pathways use log2(CPM + 1), with CPM computed from each
+sample's total counts. Every model is scored with the same code, folds and
+`datasets/<cohort>/bench_metrics.yaml`.
 
-| Check | Method | Pass if |
-|---|---|---|
-| Clinical fidelity | Total variation distance (TVD) between real and synthetic anchor-column distributions within each target class, judged against a 500-resample bootstrap band for sampling noise | not graded |
-| Co-expression | Pearson gene-gene correlations among the 500 most variable real genes, computed in each cohort; Spearman ρ between the real and synthetic upper triangles | ρ ≥ 0.8 |
-| Global structure | Genes above the 40th variance percentile, reduced to 100 joint principal components and one 2-D UMAP fit; RBF-kernel MMD on the UMAP coordinates | MMD ≤ 0.1 |
-| Differential expression | DESeq2 fit separately to real and synthetic counts (details below) | r ≥ 0.8 and recall ≥ 80% |
-| Prediction | Elastic-net logistic regression over five stratified outer splits, using the most variable genes (90% of the training-fold size). C is tuned on real training data only and reused for both models. TRTR and TSTR are scored on the same held-out real patients. | TSTR ≥ TRTR − 0.05 |
-| SHAP | Mean \|SHAP\| on held-out real patients over the real-trained model's top 50 genes, compared between real- and synthetic-trained models in each class | r ≥ 0.8 |
-| DCR | 5th percentile of synthetic-to-nearest-training distance divided by the 5th percentile of training-to-nearest-other-training distance, on standardized expression | reported only |
-| Attribute inference | Anonymeter. The attacker knows the clinical QIs (age, sex), with or without 100 expression genes, and tries to infer the other clinical variables and 100 secret genes. | reported only |
+| Check | Method |
+|---|---|
+| Clinical fidelity | Total variation distance (TVD) between real and synthetic anchor-column distributions within each target class, judged against a 500-resample bootstrap band for sampling noise |
+| Co-expression | Pearson gene-gene correlations among the 500 most variable real genes, computed in each cohort; Spearman ρ between the real and synthetic upper triangles |
+| Global structure | Genes above the 40th variance percentile, reduced to 100 joint principal components and one 2-D UMAP fit; RBF-kernel MMD on the UMAP coordinates |
+| Differential expression | DESeq2 fit separately to real and synthetic counts, `~ condition` and age/sex-adjusted `~ age + sex + condition` (details below) |
+| Pathways | Preranked GSEA of the DESeq2 Wald statistics against the MSigDB Hallmark gene sets (FDR < 0.05, set size 15 to 500); NES Pearson r and pathway recall |
+| Prediction | Elastic-net logistic regression over five stratified outer splits, using the most variable genes (90% of the training-fold size). C is tuned on real training data only and reused for every model. TRTR and TSTR are scored on the same held-out real patients. |
+| SHAP | Mean \|SHAP\| on held-out real patients over the real-trained model's top 50 genes, compared between real- and synthetic-trained models in each class |
+| DCR | 5th percentile of synthetic-to-nearest-training distance divided by the 5th percentile of training-to-nearest-other-training distance, on standardized expression |
+| Attribute inference | Anonymeter. The attacker knows the clinical QIs (age, sex), with or without 100 expression genes, and tries to infer the other clinical variables and 100 secret genes. |
 
 Differential expression details:
 
@@ -167,44 +154,56 @@ Differential expression details:
 - Synthetic DE genes: strict (padj < 0.05, |log2FC| > 0.5) or relaxed (padj < 0.075,
   |log2FC| > 0.4). The relaxed rule is meant for screening, with candidates confirmed on real
   data.
-- Log2FC r and slope use all real DE genes; recall uses the relaxed synthetic set.
+- Log2FC r and slope use all real DE genes; recall uses the relaxed synthetic set. A clipped slope
+  (|log2FC| ≤ 8) is also reported, because a few genes with near-zero counts in one group can
+  otherwise dominate the least-squares fit.
 - Every gene is tested in every cohort, but the summaries count only the 80% of tested genes with
   the highest mean real CPM.
 - DESeq2 receives values rounded to integers. It assumes raw counts, so in TCGA-LUAD the p-values
   compare real and synthetic like for like but are not calibrated tests.
 
-The thresholds are a fixed bar we apply across all three cohorts, not a universal standard. The
-reports give the full methods, per-class SHAP tables, clinical plots, and DE counts.
-
 ## Running the benchmark
 
 ```sh
-uv run python scripts/run_pipe.py pediatric_risk               # or sepsis, tcga_luad
-uv run python scripts/run_pipe.py                              # all three
-uv run python scripts/run_pipe.py sepsis --no-full-compute     # figures + PDF only
+uv run python scripts/run_pipe.py                                  # all cohorts, all models
+uv run python scripts/run_pipe.py sepsis --model dbTwin            # one release
+uv run python scripts/run_pipe.py tcga_luad --steps figs           # figures from saved metrics
 ```
 
 ```mermaid
 flowchart LR
     A["real data + synthetic CSVs + bench_metrics.yaml"] --> B["compute_metrics.py"]
-    B --> C["create_figs.py"] --> D["create_report.py"] --> E["benchmark_report_#lt;cohort#gt;.pdf"]
+    B --> C["de_adjusted.py"] --> D["create_figs.py"] --> E["metrics CSVs + figures"]
 ```
 
-By default, `run_pipe.py` recomputes everything (DESeq2, UMAP, the classifiers, and the privacy
-attacks) and overwrites the saved outputs. This takes 1 to 2 hours per cohort.
-`--no-full-compute` reuses the saved metrics and rebuilds only the figures and the PDF, in under
-a minute.
+By default, `run_pipe.py` recomputes everything (DESeq2, GSEA, UMAP, the classifiers, and the
+privacy attacks) and overwrites the saved outputs. `--steps` picks any of `metrics`,
+`de_adjusted`, `figs`. `scripts/results_table.py` rebuilds `datasets/results_<model>.csv`.
 
-Each cohort's settings live in `datasets/<cohort>/dbTwin/bench_metrics.yaml`: the prediction
-target, DE contrasts, anchor columns, attacker QIs, and gene counts. Editing them does not
-regenerate the synthetic data, so run the full benchmark after any change.
+Each cohort's settings live in `datasets/<cohort>/bench_metrics.yaml`, shared by all models: the
+prediction target, DE contrasts, anchor columns, attacker QIs, and gene counts. Editing them does
+not regenerate the synthetic data, so run the full benchmark after any change.
 
-The regularization search results (`cv_results.csv`) are committed. To redo the search, for
-example for sepsis:
+The regularization search results (`cv_results.csv`) are committed and shared by all models. To
+redo the search, for example for sepsis:
 
 ```sh
 uv run python scripts/cv_trn.py datasets/sepsis/real_data datasets/sepsis/dbTwin/artifacts --ml-target Classification --force
 ```
+
+### Reproducing the baselines
+
+`get_data.py` downloads only the dbTwin cohorts. To run the baselines (or the default all-models
+run above), first regenerate them from the real data with the generators in `generator/` (seed 42,
+same folds). For example, for sepsis:
+
+```sh
+uv run python generator/gen_copula.py sepsis             # GaussianCopula
+uv run python generator/gen_deid.py sepsis --noise 0.1   # deid10 (Noise10)
+uv run python generator/gen_deid.py sepsis --noise 0.4   # deid40 (Noise40)
+```
+
+Each writes the full cohort and its five training-fold cohorts to `datasets/<cohort>/<model>/`.
 
 <details>
 <summary><b>What get_data.py does</b></summary>
@@ -214,12 +213,10 @@ uv run python scripts/cv_trn.py datasets/sepsis/real_data datasets/sepsis/dbTwin
   needs NumPy 1.x. The benchmark finds this environment on its own.
 - It logs you in to Hugging Face. If you have not accepted the data use agreement, it opens the
   dataset page and waits.
-- It downloads any missing synthetic CSVs (18 files, about 438 MB) from the `v1.0.0` snapshot.
-  HF `<cohort>/syn_<cohort>.csv` goes to `datasets/<cohort>/dbTwin/`, and HF
+- It downloads any missing dbTwin synthetic CSVs from the pinned v2 snapshot (HF revision
+  `v2.0`). HF `<cohort>/syn_<cohort>.csv` goes to `datasets/<cohort>/dbTwin/`, and HF
   `<cohort>/artifacts/syn_<cohort>_fold_<k>.csv` goes to `datasets/<cohort>/dbTwin/artifacts/`.
   Existing files are kept, so rerunning the script resumes an interrupted download.
-
-PDFs compile through the `typst` Python package, so there is nothing else to install.
 
 </details>
 
@@ -232,41 +229,43 @@ rna-twin/
 |-- pyproject.toml, uv.lock   # main environment
 |-- requirements_anon.txt     # Anonymeter environment
 |-- hf/                       # HF dataset card, data license, data use agreement
-|-- scripts/                  # pipeline entry points, Typst report template
-|-- bench_utils/              # shared metric, plotting, and config code
-`-- datasets/<cohort>/
-    |-- README.md                     # source, processing, clinical codings
-    |-- real_data/
-    |   |-- expression.csv.gz         # samples x genes (normalized RSEM in TCGA-LUAD, else counts)
-    |   |-- metadata.csv              # clinical variables
-    |   `-- split_manifest.csv        # train/test assignments, splits 0-4
-    `-- dbTwin/
-        |-- syn_<cohort>.csv          # full synthetic cohort (from HF)
-        |-- bench_metrics.yaml        # cohort settings
-        |-- benchmark_report_<cohort>.pdf
-        `-- artifacts/
-            |-- syn_<cohort>_fold_<1-5>.csv   # synthetic training folds (from HF)
-            |-- metrics.csv, dcr.csv, attribute_inference.csv
-            |-- clinical_fidelity_metrics.csv, clinical_fidelity_data.csv
-            |-- cv_results.csv                # regularization search
-            |-- benchmark_artifacts.npz       # arrays for figures and reports
-            |-- report_data.json, figure_metadata.json, data_files.json
-            |-- generation_seeds.json
-            |-- de/                           # per-contrast DE tables
-            `-- figs/
+|-- scripts/                  # pipeline entry points
+|-- bench_utils/              # shared metric, pathway, plotting, and config code
+|-- generator/                # baseline generators (Gaussian copula, noise models)
+`-- datasets/
+    |-- metrics_summary.csv           # headline metrics, every cohort x model
+    |-- results_dbTwin.csv            # per-contrast DE, SHAP, attribute inference
+    `-- <cohort>/
+        |-- README.md                 # source, processing, clinical codings
+        |-- bench_metrics.yaml        # cohort settings, shared by all models
+        |-- real_data/
+        |   |-- expression.csv.gz     # samples x genes (normalized RSEM in TCGA-LUAD, else counts)
+        |   |-- metadata.csv          # clinical variables
+        |   `-- split_manifest.csv    # train/test assignments, splits 0-4
+        `-- <model>/                  # dbTwin, GaussianCopula, deid10, deid40
+            |-- syn_<cohort>.csv      # full synthetic cohort (from HF)
+            `-- artifacts/
+                |-- syn_<cohort>_fold_<1-5>.csv   # synthetic training folds (from HF)
+                |-- metrics.csv, dcr.csv, attribute_inference.csv, gsea.csv
+                |-- clinical_fidelity_metrics.csv, clinical_fidelity_data.csv
+                |-- de_adjusted.csv, de_adjusted.npz  # age/sex-adjusted DE
+                |-- cv_results.csv                # regularization search
+                |-- benchmark_artifacts.npz       # arrays for figures
+                |-- figure_metadata.json, data_files.json, generation_seeds.json
+                `-- figs/
 ```
 
 | Script | What it does |
 |---|---|
-| [`scripts/run_pipe.py`](scripts/run_pipe.py) | Runs metrics, figures, and the report for one or all cohorts |
-| [`scripts/compute_metrics.py`](scripts/compute_metrics.py) | Full-cohort and per-split fidelity, utility, and privacy metrics |
+| [`scripts/run_pipe.py`](scripts/run_pipe.py) | Runs metrics, adjusted DE, and figures for any cohorts and models |
+| [`scripts/compute_metrics.py`](scripts/compute_metrics.py) | Full-cohort and per-split fidelity, utility, pathway, and privacy metrics |
+| [`scripts/de_adjusted.py`](scripts/de_adjusted.py) | Age/sex-adjusted DESeq2 and clipped log2FC slopes |
 | [`scripts/create_figs.py`](scripts/create_figs.py) | Figures from saved artifacts |
-| [`scripts/create_report.py`](scripts/create_report.py) | Report data and the Typst PDF |
+| [`scripts/results_table.py`](scripts/results_table.py) | Per-contrast results table for one model |
 | [`scripts/cv_trn.py`](scripts/cv_trn.py) | Regularization search on real training folds |
 | [`scripts/setup_anonymeter.py`](scripts/setup_anonymeter.py) | Rebuilds only the Anonymeter environment |
 
-Synthetic CSVs and local generator files (`real_data/*.npz`, `real_data/gen_config.yaml`) are
-git-ignored.
+Synthetic CSVs and local generator files are git-ignored.
 
 </details>
 
@@ -279,15 +278,15 @@ git-ignored.
 | Hugging Face says access denied | Accept the agreement on the dataset page with the same account you logged in with. `uv run hf auth login --force` switches accounts. |
 | `get_data.py` was interrupted | Run it again. It keeps finished files and fetches the rest. |
 | `cv_results.csv` is missing | Run the `cv_trn.py` command above for that cohort |
-| Saved gene counts don't match the config | Restore the config, or run without `--no-full-compute` |
+| Saved gene counts don't match the config | Restore the config, or rerun with the `metrics` step |
 | Anonymeter not found | `uv run python scripts/setup_anonymeter.py` |
 | Anonymeter worker fails with `No module named ...` | Delete `.venv_anonymeter/` and run `uv run python scripts/setup_anonymeter.py`. The error names the interpreter that ran. |
 
 Once the environments and data are in place, everything runs offline. Gene symbols come from a
-packaged HGNC table, and unmapped Ensembl IDs are shown as they are. `get_data.py` never
-overwrites synthetic CSVs that already exist. If you switch to a different Hugging Face revision,
-replace the files yourself and keep them consistent with the split manifest and the saved
-metrics.
+packaged HGNC table and Hallmark gene sets from a packaged MSigDB file; unmapped Ensembl IDs are
+shown as they are. `get_data.py` never overwrites synthetic CSVs that already exist. If you switch
+to a different Hugging Face revision, replace the files yourself and keep them consistent with the
+split manifest and the saved metrics.
 
 </details>
 
@@ -305,16 +304,18 @@ via Expression Atlas, [GSE189400](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi
 and TCGA ([cBioPortal PanCancer Atlas](https://www.cbioportal.org/study/summary?id=luad_tcga_pan_can_atlas_2018)).
 Its original terms still apply, so please also cite the original studies listed in each cohort's
 `README.md`. The TCGA results shown here are in whole or part based upon data generated by the
-TCGA Research Network: https://www.cancer.gov/tcga.
+TCGA Research Network: https://www.cancer.gov/tcga. Hallmark gene sets: MSigDB, CC BY 4.0 (Liberzon et al.,
+Cell Systems 2015).
 
 If you use the benchmark or the data, please cite this repository:
 
 ```bibtex
 @software{nanda2026rnatwin,
-  title  = {rna-twin: synthetic bulk RNA-seq cohorts and benchmark},
-  author = {Nanda, Aditya},
-  year   = {2026},
-  url    = {https://github.com/Nanda-Aditya/rna-twin}
+  title   = {rna-twin: synthetic bulk RNA-seq cohorts and benchmark},
+  author  = {Nanda, Aditya},
+  year    = {2026},
+  version = {2.0},
+  url     = {https://github.com/Nanda-Aditya/rna-twin}
 }
 ```
 

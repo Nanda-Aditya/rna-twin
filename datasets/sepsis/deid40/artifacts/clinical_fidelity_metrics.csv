@@ -1,0 +1,5 @@
+target_class,variable,variable_type,metric,metric_value,n_real,n_synthetic
+No-Sepsis,age,continuous,total_variation_distance,0.11488717666483213,92,79
+No-Sepsis,sex,categorical,total_variation_distance,0.01912493120528344,92,79
+SepsisBSI,age,continuous,total_variation_distance,0.1723744292237443,60,73
+SepsisBSI,sex,categorical,total_variation_distance,0.2038812785388128,60,73
