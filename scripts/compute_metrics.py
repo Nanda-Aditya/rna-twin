@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compute full-cohort fidelity and split-based ML and privacy metrics."""
+"""Compute every benchmark metric of one release: full-cohort fidelity, split-based ML and privacy.
+
+Writes to the release's artifacts/ folder (layout in bench_utils/artifacts.py): run.json,
+metrics.csv (every summary metric), de_cond.npz, de_adj.npz, ml.npz, privacy.npz, fidelity.npz.
+"""
 
 import argparse
 import sys
@@ -10,19 +14,19 @@ import pandas as pd
 
 # Resolve helpers from this repository before editable installations.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench_utils import config as cfg
+from bench_utils.artifacts import save_npz, write_run
 from bench_utils.attr_infer import compute_secret_risk
-from bench_utils.clinical_fidelity import compute_clinical_fidelity
-from bench_utils.config import de_metric_rows
+from bench_utils.clinical_fidelity import compute_clinical_fidelity, tvd_noise_band
+from bench_utils.config import DE_DESIGNS, contrast_names
+from bench_utils.de import de_metric_rows, fit_contrasts
 from bench_utils.de_ml_utils import compute_shap_correlation
 from bench_utils.expression import log_cpm, n_ml_features, top_variable_genes
-from bench_utils.gexp_de import gexp_de
 from bench_utils.ml_wrapper import train_trtr_tstr
-from bench_utils.pathways import hallmark_sets, pathway_metric_rows, prerank_gsea
+from bench_utils.pathways import contrast_gsea, pathway_metric_rows
 from bench_utils.privacy_metrics import compute_dcr
-from bench_utils.umap_coexp import (
-    compute_coexpression_artifacts,
-    compute_umap_artifacts,
-)
+from bench_utils.scorecard import scorecard_rows
+from bench_utils.umap_coexp import compute_coexpression_artifacts, compute_umap_artifacts
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("input_dir", type=Path)
@@ -31,7 +35,8 @@ parser.add_argument("--ml-target", required=True)
 parser.add_argument("--manifest", type=Path)
 parser.add_argument("--full-synthetic", type=Path)
 parser.add_argument("--anchor-cols", required=True)
-parser.add_argument("--qi-cols", nargs="*", required=True)
+parser.add_argument("--qi-cols", nargs=2, required=True, metavar=("AGE", "SEX"),
+                    help="quasi-identifiers (age, sex): attribute inference and adjusted DE")
 parser.add_argument("--n-genes-aux", type=int, default=50)
 parser.add_argument("--n-genes-secret", type=int, default=50)
 parser.add_argument("--n-genes-de", type=int, default=-1,
@@ -47,239 +52,255 @@ if min(args.n_genes_aux, args.n_genes_secret) < 0:
 if args.n_genes_de < -1:
     parser.error("--n-genes-de must be -1 (all genes) or non-negative")
 anchor_cols = [column.strip() for column in args.anchor_cols.split(",")]
+contrasts = [tuple(contrast) for contrast in args.contrast or []]
+if not contrasts:
+    parser.error("at least one --contrast COLUMN CASE REFERENCE is required")
 
 clinical = pd.read_csv(args.input_dir / "metadata.csv", index_col=0)
 expression = pd.read_csv(args.input_dir / "expression.csv.gz", index_col=0)
-manifest = pd.read_csv(
-    args.manifest or args.input_dir / "split_manifest.csv",
-    dtype={"sample_id": str},
-)
+manifest = pd.read_csv(args.manifest or args.input_dir / "split_manifest.csv",
+                       dtype={"sample_id": str})
 cv_results = pd.read_csv(args.output_dir / "cv_results.csv")
 clinical.index = clinical.index.map(str)
 expression.index = expression.index.map(str)
 real = expression.join(clinical, how="inner")
 full_syn = pd.read_csv(
-    args.full_synthetic or args.output_dir.parent / f"syn_{dataset_name}.csv", index_col=0
-)
+    args.full_synthetic or args.output_dir.parent / f"syn_{dataset_name}.csv", index_col=0)
 genes = expression.columns.to_numpy()
-contrasts = [tuple(contrast) for contrast in args.contrast or []]
-if not contrasts:
-    parser.error("at least one --contrast COLUMN CASE REFERENCE is required")
-selected_params = cv_results.loc[
-    cv_results["selected"], ["C", "l1_ratio"]
-].drop_duplicates()
+selected_params = cv_results.loc[cv_results["selected"], ["C", "l1_ratio"]].drop_duplicates()
 if len(selected_params) != 1:
     raise ValueError("Expected one selected C and l1_ratio; rerun cv_trn.py")
 C, l1_ratio = selected_params.iloc[0]
 clinical_qi = args.qi_cols
-clinical_secrets = [
-    column for column in clinical
-    if column not in clinical_qi and "id" not in column.lower()
-]
-values = {
-    "roc_auc_trtr": ("ML", []),
-    "roc_auc_tstr": ("ML", []),
-    "privacy_p5_ratio": ("Privacy", []),
-    "privacy_median_ratio": ("Privacy", []),
-    "umap_mmd": ("Global fidelity", []),
-    "coexpression_spearman": ("Global fidelity", []),
-}
-real_shap, synthetic_shap = [], []
-attribute_inference, dcr = [], []
+clinical_secrets = [column for column in clinical
+                    if column not in clinical_qi and "id" not in column.lower()]
 splits = [str(split) for split, _ in manifest.groupby("split", sort=True)]
-artifacts = {"splits": np.asarray(splits),
-             "contrasts": np.asarray([contrast[1:] for contrast in contrasts]),
-             "contrast_columns": np.asarray([contrast[0] for contrast in contrasts]),
-             "target": np.asarray(args.ml_target),
-             "anchor_cols": np.asarray(anchor_cols, dtype=str),
-             "qi_cols": np.asarray(clinical_qi, dtype=str),
-             "clinical_secrets": np.asarray(clinical_secrets, dtype=str),
-             "n_genes_aux": np.asarray(args.n_genes_aux),
-             "n_genes_secret": np.asarray(args.n_genes_secret),
-             "n_genes_de": np.asarray(args.n_genes_de)}
-d_st, d_tt = [], []
+rows = []  # metrics.csv: (section, metric, statistic, value, std, n_splits, class_label)
 
-for fold, (split, rows) in enumerate(manifest.groupby("split", sort=True), start=1):
-    partition = rows["partition"].str.lower()
-    trn = real.loc[rows.loc[partition == "train", "sample_id"]]
-    tst = real.loc[rows.loc[partition == "test", "sample_id"]]
+
+def add(section, metric, value, std=np.nan, n=1, statistic="mean", class_label=""):
+    rows.append((section, metric, statistic, value, std, n, class_label))
+
+
+# ---- Split-based ML and privacy: train on each fold's real training set or its release. ----
+ml, privacy_folds, dcr, attribute_inference = {}, [], [], []
+real_shap, synthetic_shap, active, class_labels = [], [], [], None
+for fold, (split, rows_split) in enumerate(manifest.groupby("split", sort=True), start=1):
+    partition = rows_split["partition"].str.lower()
+    trn = real.loc[rows_split.loc[partition == "train", "sample_id"]]
+    tst = real.loc[rows_split.loc[partition == "test", "sample_id"]]
     syn = pd.read_csv(args.output_dir / f"syn_{dataset_name}_fold_{fold}.csv", index_col=0)
     x_trn, x_tst, x_syn = (log_cpm(frame[genes]) for frame in (trn, tst, syn))
     ml_real, ml_syn, ml_genes = train_trtr_tstr(
         x_trn, trn[args.ml_target], x_syn, syn[args.ml_target], x_tst, tst[args.ml_target],
-        n_ml_features(len(trn), len(genes)), C, l1_ratio,
-    )
+        n_ml_features(len(trn), len(genes)), C, l1_ratio)
     # Both models share the sorted class order, which SHAP arrays and class_labels follow.
     class_labels = list(ml_real["classes"])
     if list(ml_syn["classes"]) != class_labels:
         raise ValueError(f"Split {split}: synthetic classes {list(ml_syn['classes'])} "
                          f"differ from real classes {class_labels}")
-    values["roc_auc_trtr"][1].append(np.mean(ml_real["auc"]))
-    values["roc_auc_tstr"][1].append(np.mean(ml_syn["auc"]))
     for kind, model, shap_values in (("real", ml_real, real_shap),
                                     ("synthetic", ml_syn, synthetic_shap)):
         shap_values.append(np.asarray(model["shap"]))
-        artifacts[f"f{fold}_{kind}_shap"] = shap_values[-1]
-        artifacts[f"f{fold}_{kind}_auc"] = np.asarray(np.mean(model["auc"]))
-    artifacts[f"f{fold}_shap_genes"] = np.asarray(ml_genes, dtype=str)
+        ml[f"f{fold}_{kind}_shap"] = shap_values[-1]
+        ml[f"f{fold}_{kind}_auc"] = np.asarray(np.mean(model["auc"]))
+        ml[f"f{fold}_{kind}_n_active"] = np.asarray(int(np.any(
+            np.abs(np.atleast_2d(model["coeff"])[:, 1:]) > cfg.ACTIVE_COEF, axis=0).sum()))
+    active.append((int(ml[f"f{fold}_real_n_active"]), int(ml[f"f{fold}_synthetic_n_active"])))
+    ml[f"f{fold}_shap_genes"] = np.asarray(ml_genes, dtype=str)
 
     privacy = compute_dcr(x_trn, x_syn)
-    fold_d_st = np.asarray(privacy["d_st"]).ravel()
-    fold_d_tt = np.asarray(privacy["d_stst"]).ravel()
-    d_st.append(fold_d_st)
-    d_tt.append(fold_d_tt)
-    dcr.extend(
-        {"split": split, "comparison": "syn_trn", "sample_id": str(sample_id),
-         "distance": distance}
-        for sample_id, distance in zip(syn.index, fold_d_st)
-    )
-    dcr.extend(
-        {"split": split, "comparison": "trn_trn", "sample_id": str(sample_id),
-         "distance": distance}
-        for sample_id, distance in zip(trn.index, fold_d_tt)
-    )
-    values["privacy_p5_ratio"][1].append(privacy["p5_ratio"])
-    values["privacy_median_ratio"][1].append(
-        np.median(fold_d_st) / np.median(fold_d_tt)
-    )
+    d_st, d_tt = (np.asarray(privacy[key]).ravel() for key in ("d_st", "d_stst"))
+    dcr += [pd.DataFrame({"split": split, "comparison": comparison, "sample_id": ids.astype(str),
+                          "distance": distances})
+            for comparison, ids, distances in (("syn_trn", syn.index, d_st),
+                                               ("trn_trn", trn.index, d_tt))]
+    privacy_folds.append({"split": split, "p5_ratio": privacy["p5_ratio"],
+                          "median_ratio": np.median(d_st) / np.median(d_tt),
+                          "n_syn": len(d_st), "n_trn": len(d_tt)})
     ranked_genes = top_variable_genes(
-        x_syn, min(args.n_genes_aux + args.n_genes_secret, len(genes))
-    ).tolist()
+        x_syn, min(args.n_genes_aux + args.n_genes_secret, len(genes))).tolist()
     attack_genes = ranked_genes[:args.n_genes_aux]
     secret_genes = ranked_genes[args.n_genes_aux:]
     # The attacker's genes are log2(CPM + 1); gene secrets keep their released raw counts.
     attack_trn, attack_syn, attack_tst = (
         frame.drop(columns=attack_genes).join(x[attack_genes])
-        for frame, x in ((trn, x_trn), (syn, x_syn), (tst, x_tst))
-    )
+        for frame, x in ((trn, x_trn), (syn, x_syn), (tst, x_tst)))
     for secret in [*clinical_secrets, *secret_genes]:
-        for attack, gene_aux in (("standard", attack_genes),
-                                 ("clinical_qi", [])):
+        for attack, gene_aux in (("standard", attack_genes), ("clinical_qi", [])):
             result = compute_secret_risk(
                 attack_trn, attack_syn, attack_tst, gene_aux, clinical_qi, secret, 42 + fold
             ) if gene_aux or clinical_qi else None
-            attribute_inference.append(
-                {"split": split, "attack": attack, "secret": secret,
-                 **(result or {})}
-            )
+            attribute_inference.append({"split": split, "attack": attack, "secret": secret,
+                                        **(result or {})})
 
-phtp_cols = list(dict.fromkeys([args.ml_target, *anchor_cols]))
-phtp0, phtp1 = real[phtp_cols], full_syn[phtp_cols]
-clinical_metrics = compute_clinical_fidelity(phtp0, phtp1, args.ml_target, anchor_cols)
-clinical_data = pd.concat(
-    frame.assign(source=source) for source, frame in (("real", phtp0), ("synthetic", phtp1))
-)
+# ML: AUC per fold; SHAP concordance per fold and class over held-out real samples. Pearson r
+# uses the top max(SHAP_MIN_K, n active real-trained genes) genes by real mean |SHAP| (undefined
+# when either model has no active gene); Spearman rho the top SHAP_SP_K.
+folds = range(1, len(splits) + 1)
+labels = class_labels if real_shap[0].ndim == 3 else class_labels[1:2]
+auc = {kind: np.array([float(ml[f"f{k}_{kind}_auc"]) for k in folds]) for kind in ("real", "synthetic")}
+shap_r, shap_rho, failures, top10 = (np.full((len(folds), len(labels)), np.nan) for _ in range(4))
+for k in folds:
+    one = compute_shap_correlation([real_shap[k - 1]], [synthetic_shap[k - 1]], cfg.SHAP_SP_K,
+                                   max(cfg.SHAP_MIN_K, active[k - 1][0]))
+    if min(active[k - 1]) > 0:
+        shap_r[k - 1] = np.atleast_1d(one["raw_correlations_r"][0])
+    shap_rho[k - 1] = np.atleast_1d(one["raw_correlations_sp"][0])
+    failures[k - 1] = np.atleast_1d(one["signal_failures"][0])
+    real_imp, syn_imp = (np.nanmean(np.abs(s[k - 1]), axis=0).reshape(-1, len(labels))
+                         for s in (real_shap, synthetic_shap))
+    for c in range(len(labels)):
+        top = lambda a: set(np.argsort(a[:, c])[::-1][:10])
+        top10[k - 1, c] = len(top(real_imp) & top(syn_imp)) / 10
+ml |= {"splits": np.asarray(splits, dtype=str), "class_labels": np.asarray(class_labels, dtype=str),
+       "shap_class_labels": np.asarray(labels, dtype=str), "shap_r": shap_r, "shap_rho": shap_rho,
+       "shap_signal_failures": failures.astype(bool), "shap_top10_overlap": top10}
+for kind, name in (("real", "roc_auc_trtr"), ("synthetic", "roc_auc_tstr")):
+    add("ML", name, auc[kind].mean(), auc[kind].std(), len(folds))
+gap = auc["synthetic"] - auc["real"]
+add("ML", "roc_auc_gap", gap.mean(), gap.std(), len(folds))
+for name, values in (("shap_pearson", shap_r), ("shap_spearman", shap_rho),
+                     ("shap_top10_overlap", top10)):
+    valid = np.isfinite(values)
+    add("ML", name, np.nanmean(values) if valid.any() else np.nan,
+        np.nanstd(values) if valid.any() else np.nan, int(valid.any(axis=1).sum()))
+    for c, label in enumerate(labels):
+        column = values[:, c]
+        ok = np.isfinite(column)
+        add("ML", f"{name} [{label}]", np.nanmean(column) if ok.any() else np.nan,
+            np.nanstd(column) if ok.any() else np.nan, int(ok.sum()), class_label=label)
+add("ML", "shap_signal_failures", int(failures.sum()), statistic="count", n=len(folds))
 
+# Privacy: DCR ratios per fold; attribute-inference excess (training minus control success) per
+# secret, averaged over splits.
+privacy_folds = pd.DataFrame(privacy_folds)
+for metric, column in (("privacy_p5_ratio", "p5_ratio"), ("privacy_median_ratio", "median_ratio")):
+    add("Privacy", metric, privacy_folds[column].mean(), privacy_folds[column].std(ddof=0),
+        len(privacy_folds))
+attacks = pd.DataFrame(attribute_inference)
+attacks["excess"] = (attacks["training_attack_success_rate"]
+                     - attacks["control_attack_success_rate"])
+secrets = attacks.groupby(["attack", "secret"]).agg(
+    n_splits=("split", "nunique"), excess_mean=("excess", "mean"),
+    excess_sd=("excess", lambda e: e.std(ddof=0)),
+    train_mean=("training_attack_success_rate", "mean"),
+    control_mean=("control_attack_success_rate", "mean")).reset_index()
+secrets["secret_type"] = np.select(
+    [~secrets["secret"].isin(clinical_secrets), secrets["secret"].isin(anchor_cols)],
+    ["gene", "anchor"], "non_anchor")
+secrets["is_ml_target"] = secrets["secret"] == args.ml_target
+# A clinical column that is constant in the real data cannot leak.
+secrets["excluded_constant"] = [s in clinical and clinical[s].nunique() == 1
+                                for s in secrets["secret"]]
+for attack in ("standard", "clinical_qi"):
+    scored = attacks.loc[(attacks["attack"] == attack) & np.isfinite(attacks["excess"])]
+    per_secret = attacks.loc[attacks["attack"] == attack].groupby("secret")["excess"].mean()
+    n_scored = scored["split"].nunique()
+    name = f"attribute_inference_{attack}"
+    add("Privacy", name, scored.groupby("secret")["excess"].mean().nlargest(10).median(),
+        statistic="median_top10", n=n_scored)
+    add("Privacy", f"{name}_columns_gt_02", (per_secret > cfg.AI_FLAG).sum() if n_scored else np.nan,
+        statistic="count", n=n_scored)
+    add("Privacy", f"{name}_max", per_secret.max(), statistic="max", n=n_scored)
+    kept = secrets[(secrets["attack"] == attack) & ~secrets["excluded_constant"]]
+    for group, frame in (("gene", kept[kept["secret_type"] == "gene"]),
+                         ("clinical", kept[kept["secret_type"] != "gene"])):
+        for stat in ("mean", "max"):
+            add("Privacy", f"{name}_{group}_{stat}", frame["excess_mean"].agg(stat),
+                statistic=stat, n=n_scored)
+    target = kept[kept["is_ml_target"]]
+    for key, column in (("excess", "excess_mean"), ("train", "train_mean"),
+                        ("control", "control_mean")):
+        add("Privacy", f"{name}_target_{key}", target[column].iloc[0] if len(target) else np.nan,
+            n=n_scored)
+
+# ---- Full-cohort fidelity: expression, clinical, DE and pathways. ----
+fidelity = {}
 x_real, x_full_syn = log_cpm(real[genes]), log_cpm(full_syn[genes])
 umap_real, umap_syn, mmd = compute_umap_artifacts(x_real, x_full_syn)
 co_genes, co_real, co_syn, coexpression = compute_coexpression_artifacts(x_real, x_full_syn)
 for kind, embedding, frame in (("real", umap_real, real), ("synthetic", umap_syn, full_syn)):
-    artifacts[f"full_umap_{kind}"] = np.asarray(embedding, dtype=float)
-    artifacts[f"full_umap_{kind}_target"] = np.asarray(frame[args.ml_target], dtype=str)
-artifacts["full_umap_mmd"] = np.asarray(mmd)
-artifacts["full_coexpression_genes"] = np.asarray(co_genes, dtype=str)
-artifacts["full_coexpression_real"] = co_real
-artifacts["full_coexpression_synthetic"] = co_syn
-artifacts["full_coexpression_rho"] = np.asarray(coexpression)
-values["umap_mmd"][1].append(mmd)
-values["coexpression_spearman"][1].append(coexpression)
+    fidelity[f"umap_{kind}"] = np.asarray(embedding, dtype=float)
+    fidelity[f"umap_{kind}_target"] = np.asarray(frame[args.ml_target], dtype=str)
+fidelity |= {"umap_mmd": np.asarray(mmd), "coexpression_genes": np.asarray(co_genes, dtype=str),
+             "coexpression_real": co_real, "coexpression_synthetic": co_syn,
+             "coexpression_rho": np.asarray(coexpression)}
+add("Global fidelity", "umap_mmd", mmd)
+add("Global fidelity", "coexpression_spearman", coexpression)
+# Per-gene log2(CPM + 1) mean and variance and zero-count fraction, every real sample vs the release.
+syn_counts = full_syn[expression.columns]
+x_expr, x_syn_all = log_cpm(expression), log_cpm(syn_counts)
+gene_stats = pd.DataFrame({"gene": expression.columns,
+                           "real_mean": x_expr.mean().to_numpy(), "real_var": x_expr.var().to_numpy(),
+                           "real_zero": (expression == 0).mean().to_numpy(),
+                           "syn_mean": x_syn_all.mean().to_numpy(), "syn_var": x_syn_all.var().to_numpy(),
+                           "syn_zero": (syn_counts == 0).mean().to_numpy()})
+for key, column in (("mean", "mean"), ("var", "var"), ("zero", "zero")):
+    add("Global fidelity", f"gene_{key}_pearson",
+        gene_stats[[f"real_{column}", f"syn_{column}"]].corr().iloc[0, 1])
+varying = gene_stats[gene_stats["real_var"] > 0]
+add("Global fidelity", "gene_var_ratio_median", (varying["syn_var"] / varying["real_var"]).median())
+
+# Clinical TVD per (target class, anchor column), against the TVD of same-size bootstrap
+# resamples of the real class (sampling noise).
+phtp_cols = list(dict.fromkeys([args.ml_target, *anchor_cols]))
+phtp0, phtp1 = real[phtp_cols], full_syn[phtp_cols]
+tvd = compute_clinical_fidelity(phtp0, phtp1, args.ml_target, phtp_cols).join(
+    tvd_noise_band(phtp0, phtp1, args.ml_target, phtp_cols, n_boot=cfg.TVD_N_BOOT),
+    on=["target_class", "variable"])
+tvd["above_noise"] = tvd["metric_value"] > tvd["null_hi"]
+for kind in ("categorical", "continuous"):
+    add("Clinical fidelity", f"tvd_max_{kind}",
+        tvd.loc[tvd["variable_type"] == kind, "metric_value"].max())
+add("Clinical fidelity", "tvd_n_above_noise", int(tvd["above_noise"].sum()), statistic="count")
+add("Clinical fidelity", "tvd_n", len(tvd), statistic="count")
 
 # DESeq2 fits raw counts; -1 tests all genes, otherwise the most variable real log2(CPM + 1) genes.
 de_genes = genes if args.n_genes_de == -1 else top_variable_genes(x_real, args.n_genes_de)
-artifacts["full_de_genes"] = np.asarray(de_genes, dtype=str)
 # DE summaries keep the 80% of tested genes with the highest mean CPM in the real cohort.
 mean_cpm = real[genes].div(real[genes].sum(axis=1), axis=0)[de_genes].mean() * 1e6
-artifacts["full_de_expression_mask"] = (mean_cpm >= mean_cpm.quantile(0.20)).to_numpy()
-for contrast_index, (column, case, reference) in enumerate(contrasts):
-    for kind, frame in (("real", real), ("synthetic", full_syn)):
-        result = gexp_de(frame[[*de_genes, column]], column, (case, reference)).reindex(de_genes)
-        artifacts[f"full_c{contrast_index}_{kind}_lfc"] = result["log2FoldChange"].to_numpy()
-        artifacts[f"full_c{contrast_index}_{kind}_padj"] = result["padj"].to_numpy()
-        artifacts[f"full_c{contrast_index}_{kind}_stat"] = result["stat"].to_numpy()
+expression_mask = (mean_cpm >= mean_cpm.quantile(0.20)).to_numpy()
+age_col, sex_col = args.qi_cols
+de = {}
+for design in DE_DESIGNS:
+    arrays = {"genes": np.asarray(de_genes, dtype=str), "expression_mask": expression_mask,
+              "contrasts": np.asarray(contrasts, dtype=str),
+              **fit_contrasts(real, full_syn, de_genes, contrasts, design, age_col, sex_col)}
+    # Preranked Hallmark GSEA of the Wald statistics (real and synthetic).
+    contrast_gsea(arrays, contrasts)
+    rows += [(*row, "") for row in de_metric_rows(arrays, contrasts, expression_mask, f"DE_{design}")]
+    rows += [(*row, "") for row in pathway_metric_rows(arrays, contrasts, f"GSEA_{design}")]
+    de[design] = arrays
+# Group sizes of each contrast in the real cohort (model-free).
+for (column, case, reference), name in zip(contrasts, contrast_names(contrasts)):
+    levels = real[column].dropna().astype(str)
+    add("DE", f"DE_{name}_n_case", int((levels == case).sum()), statistic="count")
+    add("DE", f"DE_{name}_n_reference", int((levels == reference).sum()), statistic="count")
 
-# Preranked Hallmark GSEA ranks both cohorts over the same genes: those kept by the DE
-# expression filter with a finite Wald statistic in real and synthetic data.
-artifacts["full_gsea_terms"] = np.asarray(sorted(hallmark_sets()), dtype=str)
-gsea = []
-for contrast_index, (column, case, reference) in enumerate(contrasts):
-    stats = {kind: artifacts[f"full_c{contrast_index}_{kind}_stat"]
-             for kind in ("real", "synthetic")}
-    ranked = artifacts["full_de_expression_mask"] & np.isfinite(stats["real"]) & np.isfinite(
-        stats["synthetic"])
-    for kind, stat in stats.items():
-        result = prerank_gsea(stat[ranked], de_genes[ranked])
-        artifacts[f"full_c{contrast_index}_{kind}_nes"] = result["nes"].to_numpy()
-        artifacts[f"full_c{contrast_index}_{kind}_fdr"] = result["fdr"].to_numpy()
-        gsea.append(result.rename_axis("term").reset_index().assign(
-            contrast=f"{case}_vs_{reference}", column=column, source=kind))
+# ---- Scorecard: adjusted DE and GSEA over anchored contrasts with enough real DE genes. ----
+rows += scorecard_rows(de["adj"], contrasts, anchor_cols,
+                       [r for r in rows if r[0] == "GSEA_adj"], coexpression, mmd, gap.mean(),
+                       np.nanmean(shap_r) if np.isfinite(shap_r).any() else np.nan)
 
-rows = []
-for metric, (section, metric_values) in values.items():
-    array = np.asarray(metric_values, dtype=float)
-    rows.append((section, metric, "mean", np.nanmean(array), np.nanstd(array), len(array)))
-
-# Attribute inference excess is training minus control success, averaged per secret over
-# splits; each attack reports the median of its 10 largest secret means and the count above 0.2.
-attacks = pd.DataFrame(attribute_inference)
-attacks["excess"] = (attacks["training_attack_success_rate"]
-                     - attacks["control_attack_success_rate"])
-for attack in ("standard", "clinical_qi"):
-    scored = attacks.loc[(attacks["attack"] == attack) & np.isfinite(attacks["excess"])]
-    secret_means = scored.groupby("secret")["excess"].mean()
-    n_scored = scored["split"].nunique()
-    rows += [("Privacy", f"attribute_inference_{attack}", "median_top10",
-              secret_means.nlargest(10).median(), np.nan, n_scored),
-             ("Privacy", f"attribute_inference_{attack}_columns_gt_02", "count",
-              (secret_means > 0.2).sum() if n_scored else np.nan, np.nan, n_scored)]
-
-shap =compute_shap_correlation(real_shap, synthetic_shap, sp_k=50, r_k=50)
-for metric, suffix, raw in (("shap_pearson", "r", "raw_correlations_r"),
-                            ("shap_spearman", "sp_rho", "raw_correlations_sp")):
-    means, stds = np.atleast_1d(shap[f"mean_{suffix}"]), np.atleast_1d(shap[f"std_{suffix}"])
-    valid_folds = np.isfinite(shap[raw]).reshape(len(real_shap), -1).any(axis=1)
-    rows.append(("ML", metric, "mean",
-                 np.nanmean(means) if np.isfinite(means).any() else np.nan,
-                 np.nanmean(stds) if np.isfinite(stds).any() else np.nan,
-                 np.count_nonzero(valid_folds)))
-de_rows, de_lfc_r = de_metric_rows(artifacts, contrasts, artifacts["full_de_expression_mask"])
-rows.extend(de_rows)
-for contrast_index, r in enumerate(de_lfc_r):
-    artifacts[f"full_c{contrast_index}_lfc_pearson"] = np.asarray(r)
-gsea_rows, gsea_nes_r = pathway_metric_rows(artifacts, contrasts)
-rows.extend(gsea_rows)
-for contrast_index, r in enumerate(gsea_nes_r):
-    artifacts[f"full_c{contrast_index}_nes_pearson"] = np.asarray(r)
-
+# ---- Write. ----
 args.output_dir.mkdir(parents=True, exist_ok=True)
-metrics = pd.DataFrame(
-    rows, columns=("section", "metric", "statistic", "value", "std", "n_splits")
-)
-metrics["class_label"] = ""
-labels = class_labels if np.asarray(real_shap[0]).ndim == 3 else class_labels[1:2]
-for metric, correlations, means, stds in (
-    ("shap_pearson", shap["raw_correlations_r"], shap["mean_r"], shap["std_r"]),
-    ("shap_spearman", shap["raw_correlations_sp"], shap["mean_sp_rho"], shap["std_sp_rho"]),
-):
-    fold_values = pd.DataFrame(correlations, columns=labels)
-    for index, label in enumerate(labels):
-        values = fold_values[label].dropna()
-        metrics.loc[len(metrics)] = (
-            "ML", f"{metric} [{label}]", "mean", np.atleast_1d(means)[index],
-            np.atleast_1d(stds)[index], len(values), label,
-        )
-metrics.to_csv(args.output_dir / "metrics.csv", index=False)
-pd.DataFrame(attribute_inference).to_csv(
-    args.output_dir / "attribute_inference.csv", index=False
-)
-pd.DataFrame(dcr).to_csv(args.output_dir / "dcr.csv", index=False)
-pd.concat(gsea).to_csv(args.output_dir / "gsea.csv", index=False)
-clinical_metrics.to_csv(args.output_dir / "clinical_fidelity_metrics.csv", index=False)
-clinical_data.to_csv(args.output_dir / "clinical_fidelity_data.csv", index=False)
-artifacts["class_labels"] = np.asarray(class_labels, dtype=str)
-artifacts["dcr_syn_trn"] = np.concatenate(d_st)
-artifacts["dcr_trn_trn"] = np.concatenate(d_tt)
-for key in ("mean_r", "std_r", "mean_sp_rho", "std_sp_rho"):
-    artifacts[f"shap_{key}"] = np.asarray(shap[key], dtype=float)
-for key in ("raw_correlations_r", "raw_correlations_sp", "signal_failures"):
-    artifacts[f"shap_{key}"] = np.asarray(shap[key])
-np.savez_compressed(args.output_dir / "benchmark_artifacts.npz", **artifacts)
+write_run(args.output_dir, {
+    "dataset": dataset_name, "splits": splits, "target": args.ml_target,
+    "contrasts": [list(c) for c in contrasts], "anchor_cols": anchor_cols,
+    "qi_cols": list(clinical_qi), "clinical_secrets": clinical_secrets,
+    "class_labels": class_labels, "n_genes_aux": args.n_genes_aux,
+    "n_genes_secret": args.n_genes_secret, "n_genes_de": args.n_genes_de,
+    "ml": {"C": float(C), "l1_ratio": float(l1_ratio)}, "lfc_clip": cfg.LFC_CLIP})
+pd.DataFrame(rows, columns=("section", "metric", "statistic", "value", "std", "n_splits",
+                            "class_label")).to_csv(args.output_dir / "metrics.csv", index=False)
+for design, arrays in de.items():
+    save_npz(args.output_dir / f"de_{design}.npz", arrays)
+save_npz(args.output_dir / "ml.npz", ml)
+save_npz(args.output_dir / "privacy.npz",
+         {"dcr_syn_trn": np.concatenate([d.loc[d["comparison"] == "syn_trn", "distance"] for d in dcr]),
+          "dcr_trn_trn": np.concatenate([d.loc[d["comparison"] == "trn_trn", "distance"] for d in dcr])},
+         {"dcr": pd.concat(dcr, ignore_index=True), "dcr_folds": privacy_folds,
+          "attribute_inference": attacks.drop(columns="excess"), "ai_secrets": secrets})
+save_npz(args.output_dir / "fidelity.npz", fidelity, {"gene_stats": gene_stats, "clinical_tvd": tvd})
+print(f"wrote {args.output_dir}", flush=True)

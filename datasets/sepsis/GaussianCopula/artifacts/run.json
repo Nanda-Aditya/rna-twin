@@ -1,0 +1,44 @@
+{
+ "dataset": "sepsis",
+ "splits": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "target": "Classification",
+ "contrasts": [
+  [
+   "Classification",
+   "SepsisBSI",
+   "No-Sepsis"
+  ]
+ ],
+ "anchor_cols": [
+  "Classification",
+  "age",
+  "sex",
+  "ethnicity"
+ ],
+ "qi_cols": [
+  "age",
+  "sex"
+ ],
+ "clinical_secrets": [
+  "ethnicity",
+  "Classification"
+ ],
+ "class_labels": [
+  "No-Sepsis",
+  "SepsisBSI"
+ ],
+ "n_genes_aux": 100,
+ "n_genes_secret": 100,
+ "n_genes_de": -1,
+ "ml": {
+  "C": 0.0158489319246111,
+  "l1_ratio": 0.05
+ },
+ "lfc_clip": 8
+}

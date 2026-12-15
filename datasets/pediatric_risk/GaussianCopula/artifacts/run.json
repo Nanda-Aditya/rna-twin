@@ -1,0 +1,50 @@
+{
+ "dataset": "pediatric_risk",
+ "splits": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "target": "sample_disease",
+ "contrasts": [
+  [
+   "sample_disease",
+   "Crohn's disease",
+   "cntrl"
+  ],
+  [
+   "sample_disease",
+   "ulcerative colitis",
+   "cntrl"
+  ]
+ ],
+ "anchor_cols": [
+  "sample_disease",
+  "Sample Characteristic[age at diagnosis years]",
+  "Sample Characteristic[sex]",
+  "Sample Characteristic[organism part]"
+ ],
+ "qi_cols": [
+  "Sample Characteristic[age at diagnosis years]",
+  "Sample Characteristic[sex]"
+ ],
+ "clinical_secrets": [
+  "sample_disease",
+  "Sample Characteristic[organism part]"
+ ],
+ "class_labels": [
+  "Crohn's disease",
+  "cntrl",
+  "ulcerative colitis"
+ ],
+ "n_genes_aux": 100,
+ "n_genes_secret": 100,
+ "n_genes_de": -1,
+ "ml": {
+  "C": 0.0063095734448019,
+  "l1_ratio": 0.05
+ },
+ "lfc_clip": 8
+}

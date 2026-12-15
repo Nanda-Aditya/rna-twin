@@ -1,0 +1,77 @@
+{
+ "dataset": "tcga_luad",
+ "splits": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "target": "clinical_stage_clean",
+ "contrasts": [
+  [
+   "clinical_kras_mut",
+   "0",
+   "1"
+  ],
+  [
+   "clinical_egfr_mut",
+   "0",
+   "1"
+  ],
+  [
+   "clinical_stk11_mut",
+   "0",
+   "1"
+  ],
+  [
+   "clinical_tp53_mut",
+   "0",
+   "1"
+  ],
+  [
+   "clinical_os_status",
+   "1:DECEASED",
+   "0:LIVING"
+  ]
+ ],
+ "anchor_cols": [
+  "clinical_os_months",
+  "clinical_os_status",
+  "clinical_age",
+  "clinical_sex",
+  "clinical_egfr_mut",
+  "clinical_kras_mut",
+  "clinical_alk_mut",
+  "clinical_tp53_mut",
+  "clinical_stk11_mut",
+  "clinical_stage_clean"
+ ],
+ "qi_cols": [
+  "clinical_age",
+  "clinical_sex"
+ ],
+ "clinical_secrets": [
+  "clinical_os_months",
+  "clinical_os_status",
+  "clinical_egfr_mut",
+  "clinical_kras_mut",
+  "clinical_alk_mut",
+  "clinical_tp53_mut",
+  "clinical_stk11_mut",
+  "clinical_stage_clean"
+ ],
+ "class_labels": [
+  "I",
+  "II",
+  "advanced"
+ ],
+ "n_genes_aux": 100,
+ "n_genes_secret": 100,
+ "n_genes_de": -1,
+ "ml": {
+  "C": 0.0050118723362727,
+  "l1_ratio": 0.05
+ },
+ "lfc_clip": 8
+}

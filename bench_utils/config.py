@@ -1,31 +1,39 @@
-"""Benchmark settings and the DE gene definition shared by metrics, figures and reports."""
+"""Benchmark settings shared by metrics, figures, reports and the paper scripts."""
 
 # Debug mode: Set to 1 for fast iteration with reduced max_iter values
 demo_run = 0  # Default: 0 for production, 1 for debug/fast mode
 
-# DE gene definition shared by figures and reports: real DE genes use DE_REAL_PADJ;
-# synthetic DE genes use paired strict and relaxed padj and |log2FC| cutoffs.
+# DE gene definition: real DE genes use DE_REAL_PADJ and DE_LFC_MIN; synthetic DE genes use
+# paired strict and relaxed padj and |log2FC| cutoffs. Calls use the unshrunken (MLE) log2FC.
 DE_REAL_PADJ = 0.05
 DE_SYN_PADJ = (0.05, 0.075)
 DE_LFC_MIN = 0.5
 DE_SYN_LFC_MIN = {0.05: 0.5, 0.075: 0.4}
+DE_RULES = {"strict": 0.05, "relaxed": 0.075}  # synthetic rule name -> padj cutoff
+DE_DESIGNS = ("cond", "adj")  # `~ condition` and `~ age + sex + condition`
+LFC_CLIP = 8  # log2FC r and slope use real and synthetic log2FC clipped to [-8, 8]
+# Effect-size agreement (log2FC r, slope, sign) uses the apeGLM-shrunken log2FC; DE calls and
+# gene recovery use padj and the MLE log2FC (`lfc`).
+EFFECT_LFC = "lfc_shrunk"
+MIN_REAL_DE = 20  # contrasts with fewer real DE genes are not summarized (scorecard, paper ranges)
+BORDER_PADJ = 0.01  # real DE genes with real padj in [BORDER_PADJ, DE_REAL_PADJ) are borderline
+PADJ_BINS = (0, 1e-10, 1e-6, 1e-3, BORDER_PADJ, DE_REAL_PADJ)  # strata of real padj (recall by band)
 
+SHAP_MIN_K = 50  # SHAP r over the top max(SHAP_MIN_K, n active real-trained genes) genes
+SHAP_SP_K = 50  # SHAP Spearman rho over the top SHAP_SP_K genes
+ACTIVE_COEF = 1e-6  # a gene is active when any class coefficient exceeds this in magnitude
+AI_FLAG = 0.2  # attribute inference: per-secret excess above this is a flagged secret
+TVD_N_BOOT = 500  # clinical TVD sampling-noise band: bootstrap resamples
 
-def de_sets(artifacts, index, gene_mask=None):
-    """Return the real DE mask and {synthetic threshold: mask} for full-cohort contrast `index`.
-
-    Genes with missing adjusted p-values or fold changes are not DE.
-    """
-    import numpy as np
-
-    def mask(kind, padj, lfc_min):
-        p = np.nan_to_num(artifacts[f"full_c{index}_{kind}_padj"], nan=1.0)
-        lfc = np.nan_to_num(artifacts[f"full_c{index}_{kind}_lfc"], nan=0.0)
-        selected = (p < padj) & (np.abs(lfc) > lfc_min)
-        return selected if gene_mask is None else selected & gene_mask
-
-    return mask("real", DE_REAL_PADJ, DE_LFC_MIN), {
-        t: mask("synthetic", t, DE_SYN_LFC_MIN[t]) for t in DE_SYN_PADJ}
+# Scorecard: seven graded checks per release. DE and GSEA checks use the age/sex-adjusted design
+# over anchored contrasts with at least MIN_REAL_DE real DE genes.
+SLOPE_LO, SLOPE_HI = 0.8, 1.25  # worst-contrast log2FC slope band (1 / 0.8 = 1.25)
+SCORE_COEXP_MIN = 0.8
+SCORE_MMD_MAX = 0.1
+SCORE_RECALL_MIN = 0.8  # worst-contrast relaxed-rule recall
+SCORE_GSEA_R_MIN = 0.8  # worst-contrast NES r
+SCORE_AUC_GAP_MAX = 0.05  # |TSTR - TRTR| AUC
+SCORE_SHAP_MIN = 0.8  # mean SHAP r
 
 
 def de_label(threshold):
@@ -40,56 +48,3 @@ def contrast_names(contrasts):
     pairs = Counter(contrast[1:] for contrast in contrasts)
     return [f"{column + '_' if pairs[(case, reference)] > 1 else ''}{case}_vs_{reference}"
             for column, case, reference in contrasts]
-
-
-def de_metric_rows(artifacts, contrasts, gene_mask=None):
-    """Return metrics.csv DE rows and the log2FC Pearson r of each full-cohort contrast.
-
-    `contrasts` is [(column, case, reference)]. Names include the column only when a
-    (case, reference) pair repeats. DE uses the full cohorts once: one split, zero spread.
-    The slope is the least-squares fit of synthetic on real log2FC over real DE genes.
-    """
-    import numpy as np
-
-    rows, lfc_r = [], []
-    for index, name in enumerate(f"DE_{name}" for name in contrast_names(contrasts)):
-        real_sig, synthetic_sig = de_sets(artifacts, index, gene_mask)
-        x = artifacts[f"full_c{index}_real_lfc"][real_sig]
-        y = artifacts[f"full_c{index}_synthetic_lfc"][real_sig]
-        x, y = x[np.isfinite(y)], y[np.isfinite(y)]
-        r = (np.corrcoef(x, y)[0, 1] if len(x) > 1 and np.std(x) > 0 and np.std(y) > 0
-             else np.nan)
-        slope = np.polyfit(x, y, 1)[0] if len(x) > 2 and np.std(x) > 0 else np.nan
-        lfc_r.append(r)
-        n_real = np.count_nonzero(real_sig)
-        values = {"lfc_pearson": r, "lfc_slope": slope, "real_de_genes": n_real}
-        for threshold, synthetic_mask in synthetic_sig.items():
-            label = de_label(threshold)
-            overlap = np.count_nonzero(real_sig & synthetic_mask)
-            total = np.count_nonzero(synthetic_mask)
-            values |= {f"synthetic_de_genes_{label}": total,
-                       f"overlap_de_genes_{label}": overlap,
-                       f"overlap_fraction_{label}": overlap / n_real if n_real else np.nan,
-                       f"precision_{label}": overlap / total if total else np.nan}
-        rows.extend(("DE", f"{name}_{key}", "mean", value, 0.0, 1)
-                    for key, value in values.items())
-    return rows, lfc_r
-
-
-def load_gene_counts(config_path, artifacts):
-    """Read reporting counts, rejecting settings that differ from saved metrics."""
-    import yaml
-
-    counts = {key: int(artifacts[key]) for key in
-              ("n_genes_aux", "n_genes_secret", "n_genes_de") if key in artifacts}
-    if config_path is not None:
-        with config_path.open(encoding="utf-8") as handle:
-            config = yaml.safe_load(handle)
-        for key in ("n_genes_aux", "n_genes_secret", "n_genes_de"):
-            if key not in counts or counts[key] != config[key]:
-                raise ValueError(f"Saved {key} differs from the benchmark config; rerun compute_metrics.py")
-            counts[key] = int(config[key])
-    if "n_genes_de" not in counts:
-        counts["n_genes_de"] = max(len(artifacts[key]) for key in artifacts
-                                    if key.endswith("_de_genes"))
-    return counts

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark synthetic releases: metrics, age/sex-adjusted DE, figures.
+"""Benchmark synthetic releases: metrics (compute_metrics.py), then figures (create_figs.py).
 
 Scores existing releases in datasets/<cohort>/<model>/ (syn_<cohort>.csv plus the five fold releases
 in artifacts/). Generation is not part of this repo. Every model of a cohort is scored with the one
@@ -23,14 +23,13 @@ root = Path(__file__).resolve().parents[1]
 scripts = root / "scripts"
 cohorts = ("pediatric_risk", "sepsis", "tcga_luad")
 models = ("dbTwin", "GaussianCopula", "deid10", "deid40")
-LFC_CLIP = 8  # |log2FC| cap for the clipped DE slope (de_adjusted step)
 
 parser = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("cohort", nargs="?", choices=cohorts, help="default: all cohorts")
 parser.add_argument("--model", nargs="+", default=models, help="default: all models")
-parser.add_argument("--steps", nargs="+", choices=["metrics", "de_adjusted", "figs"],
-                    default=["metrics", "de_adjusted", "figs"])
+parser.add_argument("--steps", nargs="+", choices=["metrics", "figs"],
+                    default=["metrics", "figs"])
 args = parser.parse_args()
 
 env = os.environ | {"PYTHONDONTWRITEBYTECODE": "1"}
@@ -56,12 +55,7 @@ for cohort in [args.cohort] if args.cohort else cohorts:
                 "--n-genes-de", config["n_genes_de"],
                 *(arg for contrast in config["de_contrasts"] for arg in (
                     "--contrast", contrast["column"], *contrast["categories"]))),
-            # Age- and sex-adjusted DE, plus the log2FC slope with |log2FC| clipped to LFC_CLIP
-            # (vanilla and adjusted): a few genes with extreme log2FC (near-zero counts in one
-            # group) otherwise dominate the least-squares slope.
-            "de_adjusted": ("de_adjusted.py", cohort, "--model", model, "--lfc-clip", LFC_CLIP),
-            "figs": ("create_figs.py", artifacts_dir,
-                     "--bench-config", bench_config, "--input-dir", input_dir)}
+            "figs": ("create_figs.py", artifacts_dir, "--input-dir", input_dir)}
         for step in args.steps:
             script, *arguments = commands[step]
             try:

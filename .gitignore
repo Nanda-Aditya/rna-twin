@@ -4,8 +4,9 @@ claude.md
 .ruff_cache/
 bin/
 __pycache__/
-**/__pycache__/
-**/*.pycs
+*.py[cod]
+.env
+.env.*
 CLAUDE.md
 AGENTS.md
 tests/
@@ -26,7 +27,7 @@ datasets/*
 !datasets/results_dbTwin.csv
 datasets/*/real_data/gen_config.yaml
 datasets/*/real_data/*.npz
-# Synthetic records (every model) are released on Hugging Face, not in git.
+# Keep synthetic CSVs out of Git. Only dbTwin is distributed on Hugging Face.
 datasets/*/*/syn_*.csv
 datasets/*/*/artifacts/syn_*.csv
 # dbTwin (gt11) generator settings are proprietary: kept locally, not shipped.

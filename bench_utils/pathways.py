@@ -46,39 +46,57 @@ def prerank_gsea(stat, genes, seed=42):
     }).reindex(sorted(hallmark_sets()))
 
 
+def contrast_gsea(arrays, contrasts):
+    """Preranked Hallmark GSEA of every full-cohort contrast in a DE npz dict, real and synthetic.
+
+    Both cohorts are ranked over the same genes: those kept by the DE expression filter
+    (`expression_mask`) with a finite Wald statistic in real and synthetic data. Adds
+    `gsea_terms` and `c{i}_{kind}_{nes,fdr,n_genes}` to `arrays`.
+    """
+    genes = np.asarray(arrays["genes"])
+    arrays["gsea_terms"] = np.asarray(sorted(hallmark_sets()), dtype=str)
+    for contrast_index, _ in enumerate(contrasts):
+        stats = {kind: arrays[f"c{contrast_index}_{kind}_stat"] for kind in ("real", "synthetic")}
+        ranked = arrays["expression_mask"] & np.isfinite(stats["real"]) & np.isfinite(
+            stats["synthetic"])
+        for kind, stat in stats.items():
+            result = prerank_gsea(stat[ranked], genes[ranked])
+            for key in ("nes", "fdr", "n_genes"):
+                arrays[f"c{contrast_index}_{kind}_{key}"] = result[key].to_numpy(dtype=float)
+
+
 def pathway_scores(artifacts, index):
     """Real and synthetic NES and significance masks over terms with finite NES in both."""
-    nes, fdr = ({kind: artifacts[f"full_c{index}_{kind}_{key}"] for kind in ("real", "synthetic")}
+    nes, fdr = ({kind: artifacts[f"c{index}_{kind}_{key}"] for kind in ("real", "synthetic")}
                 for key in ("nes", "fdr"))
     valid = np.isfinite(nes["real"]) & np.isfinite(nes["synthetic"])
     return ({kind: values[valid] for kind, values in nes.items()},
             {kind: values[valid] < GSEA_FDR for kind, values in fdr.items()},
-            artifacts["full_gsea_terms"][valid])
+            artifacts["gsea_terms"][valid])
 
 
-def pathway_metric_rows(artifacts, contrasts):
-    """Return metrics.csv GSEA rows and the NES Pearson r of each full-cohort contrast.
+def pathway_metric_rows(artifacts, contrasts, section):
+    """metrics.csv GSEA rows (`GSEA_<contrast>_<metric>`) of every full-cohort contrast.
 
     Pathway recall is the share of real-significant terms (FDR < GSEA_FDR) that are also
     significant in synthetic data with the same NES sign; sign concordance covers all terms.
     """
-    rows, nes_r = [], []
+    rows = []
     for index, name in enumerate(contrast_names(contrasts)):
         nes, sig, _ = pathway_scores(artifacts, index)
         x, y = nes["real"], nes["synthetic"]
         r = np.corrcoef(x, y)[0, 1] if len(x) > 1 and np.std(x) > 0 and np.std(y) > 0 else np.nan
         both = sig["real"] & sig["synthetic"] & (np.sign(x) == np.sign(y))
         n_real, n_synthetic, n_both = map(np.count_nonzero, (sig["real"], sig["synthetic"], both))
-        nes_r.append(r)
         values = {"nes_pearson": r,
                   "sign_concordance": np.mean(np.sign(x) == np.sign(y)) if len(x) else np.nan,
                   "pathway_recall": n_both / n_real if n_real else np.nan,
                   "pathway_precision": n_both / n_synthetic if n_synthetic else np.nan,
                   "real_sig_pathways": n_real, "synthetic_sig_pathways": n_synthetic,
                   "overlap_sig_pathways": n_both, "tested_pathways": len(x)}
-        rows.extend(("Pathways", f"GSEA_{name}_{key}", "mean", value, 0.0, 1)
+        rows.extend((section, f"GSEA_{name}_{key}", "mean", value, 0.0, 1)
                     for key, value in values.items())
-    return rows, nes_r
+    return rows
 
 
 def plot_gsea_scatter(artifacts, index, title, n_labels=8):

@@ -12,6 +12,14 @@ de_contrasts:
   categories:
   - 0
   - 1
+- column: clinical_tp53_mut
+  categories:
+  - 0
+  - 1
+- column: clinical_os_status
+  categories:
+  - 1:DECEASED
+  - 0:LIVING
 anchor_cols: clinical_os_months,clinical_os_status,clinical_age,clinical_sex,clinical_egfr_mut,clinical_kras_mut,clinical_alk_mut,clinical_tp53_mut,clinical_stk11_mut,clinical_stage_clean
 qi_cols:
 - clinical_age

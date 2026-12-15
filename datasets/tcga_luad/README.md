@@ -1,8 +1,10 @@
 # TCGA-LUAD
 
 Lung adenocarcinoma primary tumours from The Cancer Genome Atlas: 510 samples, 19,719 genes,
-10 clinical columns. `real_data/` holds the real cohort and its split manifest; `bench_metrics.yaml` holds the benchmark settings, and each model folder (`dbTwin/`, `GaussianCopula/`, `deid10/`, `deid40/`) its saved metrics and figures. The synthetic CSVs are on
-[Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin).
+10 clinical columns. `real_data/` holds the real cohort and its split manifest; `bench_metrics.yaml` holds the benchmark settings, and each model folder (`dbTwin/`, `GaussianCopula/`, `deid10/`, `deid40/`) its saved metrics and figures. Only the dbTwin synthetic CSVs are on
+[Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin). The Gaussian copula and
+noise controls can be [regenerated locally](https://github.com/Nanda-Aditya/rna-twin#reproducing-the-copula-and-noise-controls)
+without a Hugging Face account.
 
 ## Source
 

@@ -1,8 +1,10 @@
 # Sepsis (GSE189400)
 
 Whole-blood RNA-seq from critically ill adults in the EARLI cohort: 152 subjects, 27,097
-genes, 4 clinical columns. `real_data/` holds the real cohort and its split manifest; `bench_metrics.yaml` holds the benchmark settings, and each model folder (`dbTwin/`, `GaussianCopula/`, `deid10/`, `deid40/`) its saved metrics and figures. The synthetic CSVs are on
-[Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin).
+genes, 4 clinical columns. `real_data/` holds the real cohort and its split manifest; `bench_metrics.yaml` holds the benchmark settings, and each model folder (`dbTwin/`, `GaussianCopula/`, `deid10/`, `deid40/`) its saved metrics and figures. Only the dbTwin synthetic CSVs are on
+[Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin). The Gaussian copula and
+noise controls can be [regenerated locally](https://github.com/Nanda-Aditya/rna-twin#reproducing-the-copula-and-noise-controls)
+without a Hugging Face account.
 
 ## Source
 

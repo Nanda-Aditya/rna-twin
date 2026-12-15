@@ -146,8 +146,8 @@ df = pd.read_csv(path, index_col=0)
 
 To rerun the benchmark yourself, clone the [GitHub repo](https://github.com/Nanda-Aditya/rna-twin)
 and run `uv run python get_data.py`. It walks you through the login and agreement steps and
-downloads these files into `datasets/<cohort>/dbTwin/`. Then `uv run python scripts/run_pipe.py sepsis`
-reruns the sepsis benchmark.
+downloads these files into `datasets/<cohort>/dbTwin/`. To rerun the dbTwin benchmark for
+sepsis, use `uv run python scripts/run_pipe.py sepsis --model dbTwin`.
 
 ## Files
 
@@ -187,7 +187,7 @@ The clinical columns are:
 Which file to use:
 
 - **The full file** is the one to use for analysis. The benchmark uses it for the clinical,
-  co-expression, UMAP, and DE comparisons.
+  co-expression, UMAP, DE and pathway comparisons.
 - **Each fold file** was generated from one real training split only, so compare it only with
   its matching held-out real split. The split manifests are in the GitHub repo. Don't pool the
   five folds into one cohort.
@@ -195,7 +195,7 @@ Which file to use:
 ## How the data was made
 
 dbTwin is a proprietary generator that does not use deep learning. It takes a real expression
-matrix, the sample metadata, and a optional set of anchor columns, the clinical variables whose
+matrix, the sample metadata, and an optional set of anchor columns, the clinical variables whose
 relationships with expression matter most, and generates synthetic samples with both expression
 and clinical values. The anchor columns for each cohort are listed in the table above. The full
 cohort was generated from all real samples. Each fold cohort was generated from one training
@@ -204,42 +204,51 @@ or in the GitHub repo.
 
 ## Benchmark results
 
-All numbers come from the saved metrics in the
-[GitHub repo](https://github.com/Nanda-Aditya/rna-twin) (`datasets/<cohort>/dbTwin/artifacts/`),
-computed on November 30, 2026. Co-expression, UMAP, and DE compare the full synthetic cohort with
-the full real cohort once. Values with ± are the mean ± SD over five outer splits. ✅ marks a pass
-against fixed thresholds.
+The [benchmark repository](https://github.com/Nanda-Aditya/rna-twin) stores the results for
+each cohort in `datasets/<cohort>/dbTwin/artifacts/metrics.csv`. Co-expression, UMAP,
+differential expression (DE) and pathway analyses use the full cohorts. Values with ± are
+means and standard deviations over five outer splits.
 
-| | Pass if | Pediatric RISK | Sepsis | TCGA-LUAD |
+| Measure | Pass if | Pediatric RISK | Sepsis | TCGA-LUAD |
 |---|---|---:|---:|---:|
 | Co-expression Spearman ρ | ≥ 0.8 | 0.995 ✅ | 0.974 ✅ | 0.965 ✅ |
 | UMAP MMD | ≤ 0.1 | 0.033 ✅ | 0.036 ✅ | 0.046 ✅ |
 | ROC-AUC, real-trained (TRTR) | reference | 0.880 ± 0.032 | 0.894 ± 0.032 | 0.573 ± 0.036 |
-| ROC-AUC, synthetic-trained (TSTR) | ≥ TRTR − 0.05 | 0.872 ± 0.033 ✅ | 0.893 ± 0.024 ✅ | 0.572 ± 0.031 ✅ |
-| SHAP Pearson r | ≥ 0.8 | 0.932 ± 0.016 ✅ | 0.907 ± 0.034 ✅ | 0.923 ± 0.026 ✅ |
+| ROC-AUC, synthetic-trained (TSTR) | Absolute gap from TRTR ≤ 0.05 | 0.872 ± 0.033 ✅ | 0.893 ± 0.024 ✅ | 0.572 ± 0.031 ✅ |
+| SHAP Pearson r | ≥ 0.8 | 0.950 ± 0.022 ✅ | 0.910 ± 0.034 ✅ | 0.956 ± 0.019 ✅ |
 
-TRTR models are trained on real data and TSTR models on the matching synthetic fold. Both are
-scored on the same held-out real patients, whom the generator never saw. Synthetic-trained
-classifiers matched real-trained ones in all three cohorts and relied on the same genes. Tumour
-stage in TCGA-LUAD is hard to predict even from real data, and the synthetic cohort reproduced
-that ceiling rather than inflating it.
+Both classifiers are evaluated on the same held-out real patients. SHAP Pearson r compares
+mean absolute SHAP values for the top genes ranked by the real-trained model. The number of
+genes is the larger of 50 and the number with a nonzero real-trained coefficient.
+In TCGA-LUAD, both classifiers had limited ability to predict tumour stage.
 
-**Differential expression.** Real DE genes have padj < 0.05 and |log2FC| > 0.5. Log2FC r and
-slope compare synthetic with real fold changes (clipped to ±8) over all real DE genes; a slope below 1 means
-synthetic effects are shrunk toward zero. Recall is the share of real DE genes that are also
-significant in the synthetic data at a relaxed rule (padj < 0.075, |log2FC| > 0.4).
+**Differential expression and pathways.** All eight contrasts adjust for age and sex.
+The benchmark counts genes in the top 80% by mean expression in the real cohort.
+Real DE genes have adjusted p < 0.05 and |log2FC| > 0.5. Relaxed recall is the fraction of
+these genes recovered in the synthetic cohort at adjusted p < 0.075 and |log2FC| > 0.4.
+Both rules use unshrunken log2 fold changes.
 
-| Cohort | DE contrast | Real DE genes | log2FC r (≥ 0.8) | Slope | Recall (≥ 80%) |
-|---|---|---:|---:|---:|---:|
-| Pediatric RISK | Crohn's disease vs control | 5,641 | 0.986 ✅ | 0.96 | 91% ✅ |
-| Pediatric RISK | Ulcerative colitis vs control | 1,169 | 0.958 ✅ | 0.91 | 73% |
-| Sepsis | SepsisBSI vs No-Sepsis | 2,743 | 0.997 ✅ | 0.98 | 96% ✅ |
-| TCGA-LUAD | KRAS, 0 vs 1 | 1,121 | 0.967 ✅ | 0.92 | 94% ✅ |
-| TCGA-LUAD | EGFR, 0 vs 1 | 1,369 | 0.982 ✅ | 0.97 | 96% ✅ |
-| TCGA-LUAD | STK11, 0 vs 1 | 2,586 | 0.975 ✅ | 0.93 | 96% ✅ |
+For real DE genes, Pearson r and the slope of synthetic on real log2 fold changes use
+apeGLM-type shrinkage as implemented in PyDESeq2, with both estimates clipped to ±8.
+Pathway r compares normalized enrichment scores (NES) from Hallmark gene set enrichment
+analysis ranked by the Wald statistic. TCGA-LUAD uses rounded, normalized RSEM estimates,
+so its DE p-values serve only for comparison between the real and synthetic cohorts.
 
-Effect sizes kept their real magnitude in every contrast (slope 0.91 to 0.98). Recall was lowest
-for ulcerative colitis vs control (73%).
+| Cohort | Contrast | Real DE genes | log2FC r | Slope | Relaxed recall | Pathway r |
+|---|---|---:|---:|---:|---:|---:|
+| Pediatric RISK | Crohn's disease vs control | 6,315 | 0.988 | 0.96 | 97% | 0.951 |
+| Pediatric RISK | Ulcerative colitis vs control | 2,041 | 0.931 | 0.91 | 92% | 0.969 |
+| Sepsis | SepsisBSI vs No-Sepsis | 2,726 | 0.995 | 0.99 | 96% | 0.972 |
+| TCGA-LUAD | KRAS, wild-type vs mutant | 1,046 | 0.904 | 0.93 | 94% | 0.980 |
+| TCGA-LUAD | EGFR, wild-type vs mutant | 1,156 | 0.948 | 1.05 | 94% | 0.967 |
+| TCGA-LUAD | STK11, wild-type vs mutant | 2,316 | 0.945 | 0.95 | 95% | 0.984 |
+| TCGA-LUAD | TP53, wild-type vs mutant | 2,097 | 0.947 | 0.91 | 96% | 0.944 |
+| TCGA-LUAD | Deceased vs living | 664 | 0.769 | 0.69 | 84% | 0.935 |
+
+The scorecard requires a slope of 0.8 to 1.25, relaxed recall of at least 80% and pathway
+r of at least 0.8 in every eligible contrast. Pediatric RISK and sepsis passed all seven
+checks. TCGA-LUAD passed six. For deceased versus living patients, the synthetic cohort
+recovered 84% of real DE genes, but the slope of 0.69 indicated smaller effects.
 
 **Privacy.**
 
@@ -250,8 +259,9 @@ for ulcerative colitis vs control (73%).
 | Excess training success, attacker also knows 100 genes | 0.073 | 0.100 | 0.047 |
 | Secrets with excess > 0.2 (age and sex / + 100 genes) | 0 / 0 | 0 / 0 | 0 / 0 |
 
-DCR checks for memorization. A ratio near 1 means synthetic samples sit no closer to training
-patients than training patients sit to each other. Attribute inference, run with Anonymeter,
+The distance to closest record (DCR) ratio compares the fifth percentile of distances from
+synthetic samples to real training patients with the fifth percentile of distances between
+real training patients and their nearest neighbours. Attribute inference, run with Anonymeter,
 asks whether the synthetic data helps an attacker learn something new about a real training
 patient. Excess training success is the attack's success on training patients minus its success
 on held-out patients, and the two excess rows report the median of the 10 highest per-secret
@@ -264,8 +274,8 @@ The data is meant for noncommercial method development, benchmarking, teaching, 
 prototyping, and hypothesis generation. Confirm anything that matters on real data. The data is
 not validated for diagnosis, treatment decisions, or clinical or regulatory evidence.
 
-The results above cover only the tested targets, contrasts, gene subsets, and classifier. We
-have not tested survival models or external cohorts. The cohorts are small,
+The results above cover only the tested targets, contrasts, gene subsets and classifier.
+They do not establish performance on external cohorts. The cohorts are small,
 so subgroup estimates can be unstable, and biases in the source studies carry over into the
 synthetic data.
 
