@@ -2,5 +2,20 @@ rna-twin
 Copyright 2026 dbTwin, Inc.
 
 The benchmark code in this repository is licensed under the Apache License,
-Version 2.0 (see LICENSE). The synthetic data on Hugging Face is licensed
-separately under CC BY-NC 4.0 (see hf/LICENSE).
+Version 2.0 (see LICENSE). The licence covers the code only. The data in this
+repository and its archived copies are covered as follows:
+
+- Real cohorts (datasets/<cohort>/real_data/): public TCGA open-access, GEO and
+  Expression Atlas data, redistributed under their original terms. See
+  datasets/<cohort>/README.md ("Terms and citation") for the source and the
+  papers to cite.
+- dbTwin synthetic cohorts: on Hugging Face (NandaAditya/rna-twin), gated by a
+  data use agreement and licensed under CC BY-NC 4.0 (see hf/LICENSE and
+  hf/DUA.md). They are not stored in this repository.
+- Gaussian copula and noise-control synthetic cohorts: on Zenodo
+  (https://doi.org/10.5281/zenodo.24757984). Each cohort keeps the terms of its
+  source data. They are not stored in this repository.
+- Packaged reference tables: MSigDB Hallmark gene sets (CC BY 4.0; Liberzon
+  et al., Cell Systems 2015) and an HGNC gene symbol table, under their terms.
+- Saved benchmark outputs (metrics, arrays and figures under datasets/): derived
+  from the data above; cite the source data as listed in each cohort README.

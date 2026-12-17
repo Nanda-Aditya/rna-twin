@@ -128,6 +128,7 @@ def shap_plots(
 
         fig.tight_layout()
         name = f"SHAP_{model_name}_{cls_idx}" if multiclass else f"SHAP_{model_name}"
-        fig.savefig(Path(fig_folder) / f"{name}.pdf", bbox_inches="tight")
+        fig.savefig(Path(fig_folder) / f"{name}.pdf", bbox_inches="tight",
+                    metadata={"CreationDate": None})  # no date: unchanged figures stay byte-identical
         fig.savefig(Path(fig_folder) / f"{name}.png", bbox_inches="tight", dpi=300)
         plt.close(fig)

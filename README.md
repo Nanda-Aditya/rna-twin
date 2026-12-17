@@ -104,16 +104,19 @@ passes up to five checks and is the easiest release to attack.
    cd rna-twin
    ```
 
-2. Download the dbTwin data and run the benchmark on one release:
+2. Download the synthetic data and run the benchmark on one release:
 
    ```sh
    uv run python get_data.py
    uv run python scripts/run_pipe.py sepsis --model dbTwin
    ```
 
-   `get_data.py` sets up both Python environments and asks you to log in to Hugging Face. If you
-   have not yet accepted the data use agreement, it opens the
+   `get_data.py` sets up both Python environments, downloads the copula and noise controls from
+   Zenodo (no account needed), and asks you to log in to Hugging Face for dbTwin. If you have not
+   yet accepted the data use agreement, it opens the
    [dataset page](https://huggingface.co/datasets/NandaAditya/rna-twin) and waits while you do.
+   Without a Hugging Face account, run `get_data.py --skip-dbtwin` and score the baselines with
+   `--model GaussianCopula deid10 deid40`.
 
 The full run recomputes every metric from the real and synthetic CSVs and takes 1–2 hours per
 cohort. To rebuild only the figures from the saved metrics, add `--steps figs`; this takes about
@@ -316,10 +319,9 @@ Privacy has no pass threshold. [Thresholds](bench_utils/config.py) ·
 
 ## Running the benchmark
 
-The default run requires all four releases for each selected cohort. `get_data.py` fetches
-dbTwin only; get the copula and noise controls from Zenodo or
-[regenerate them](#reproducing-the-copula-and-noise-controls). The figures step also
-reads the full synthetic CSV for the clinical plots. You can browse the saved PNGs directly.
+The default run requires all four releases for each selected cohort; `get_data.py` fetches all
+four. The figures step also reads the full synthetic CSV for the clinical plots. You can browse
+the saved PNGs directly.
 
 ```sh
 uv run python scripts/run_pipe.py                                  # all cohorts, all models
@@ -345,7 +347,7 @@ uv run python scripts/cv_trn.py datasets/sepsis/real_data datasets/sepsis/dbTwin
 
 ### Reproducing the copula and noise controls
 
-The published copula and noise-control releases are on
+`get_data.py` downloads the published copula and noise-control releases from
 [Zenodo](https://doi.org/10.5281/zenodo.24757984) (one zip per cohort that unzips into `datasets/`).
 You can also generate and score them yourself, with no Hugging Face account. After installing
 uv and cloning the repository, run the following from the repository root (sepsis shown).
@@ -401,8 +403,12 @@ Read the `DE_adj`, `GSEA_adj`, `ML`, `Privacy` and `Scorecard` sections in
 - `uv run` builds `.venv` from `uv.lock` with Python 3.12, pinned in `.python-version`.
 - It builds a separate `.venv_anonymeter` from `requirements_anon.txt`, because Anonymeter 1.1.0
   needs NumPy 1.x. The benchmark finds this environment on its own.
+- It downloads any missing copula and noise-control CSVs from the open Zenodo record, pinned to
+  version 2.0 (10.5281/zenodo.24757984), and checks each zip's MD5 before extracting it into
+  `datasets/<cohort>/<model>/`. No account is needed.
 - It logs you in to Hugging Face. If you have not accepted the data use agreement, it opens the
-  dataset page and waits.
+  dataset page and waits. `--skip-dbtwin` skips this and the dbTwin download;
+  `--skip-baselines` skips Zenodo.
 - It downloads any missing dbTwin synthetic CSVs from the pinned v2 snapshot (HF revision
   `v2.0`). HF `<cohort>/syn_<cohort>.csv` goes to `datasets/<cohort>/dbTwin/`, and HF
   `<cohort>/artifacts/syn_<cohort>_fold_<k>.csv` goes to `datasets/<cohort>/dbTwin/artifacts/`.

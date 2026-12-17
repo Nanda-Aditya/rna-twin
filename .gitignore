@@ -27,7 +27,7 @@ datasets/*
 !datasets/results_dbTwin.csv
 datasets/*/real_data/gen_config.yaml
 datasets/*/real_data/*.npz
-# Keep synthetic CSVs out of Git. Only dbTwin is distributed on Hugging Face.
+# Keep synthetic CSVs out of Git: dbTwin is on Hugging Face, the baselines on Zenodo (get_data.py fetches both).
 datasets/*/*/syn_*.csv
 datasets/*/*/artifacts/syn_*.csv
 # dbTwin (gt11) generator settings are proprietary: kept locally, not shipped.

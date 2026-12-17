@@ -2,8 +2,9 @@
 """Benchmark synthetic releases: metrics (compute_metrics.py), then figures (create_figs.py).
 
 Scores existing releases in datasets/<cohort>/<model>/ (syn_<cohort>.csv plus the five fold releases
-in artifacts/). Generation is not part of this repo. Every model of a cohort is scored with the one
-datasets/<cohort>/bench_metrics.yaml, on the same folds (real_data/split_manifest.csv).
+in artifacts/); it does not generate them. Get them with get_data.py, or generate the baselines
+with generator/. Every model of a cohort is scored with the one datasets/<cohort>/bench_metrics.yaml,
+on the same folds (real_data/split_manifest.csv).
 
   python scripts/run_pipe.py                          # all cohorts, all models
   python scripts/run_pipe.py sepsis --model dbTwin    # one release

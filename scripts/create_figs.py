@@ -57,9 +57,10 @@ fig_dir = args.output_dir / "figs"
 fig_dir.mkdir(parents=True, exist_ok=True)
 
 def _save(fig, name):
-    """Save a PDF for the report and a PNG for inspection, then close the figure."""
-    for suffix in ("pdf", "png"):
-        fig.savefig(fig_dir / f"{name}.{suffix}", bbox_inches="tight")
+    """Save a PDF for the report and a PNG for inspection, then close the figure.
+    The PDF omits its creation date, so rebuilding unchanged figures leaves the files unchanged."""
+    fig.savefig(fig_dir / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    fig.savefig(fig_dir / f"{name}.png", bbox_inches="tight")
     plt.close(fig)
 
 contrast_pairs = [tuple(c[1:]) for c in run["contrasts"]]

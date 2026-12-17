@@ -8,6 +8,50 @@ authors:
     given-names: Aditya
     affiliation: "dbTwin, Inc."
     orcid: "https://orcid.org/0000-0002-6220-5250"
+abstract: >-
+  RNA Twin scores synthetic bulk RNA-seq and clinical cohorts on the analyses researchers
+  run on them: co-expression and sample structure, differential expression, pathway
+  enrichment, outcome prediction with SHAP gene attribution, and privacy (distance to
+  closest record and attribute inference). Each release is scored on three public cohorts
+  (RISK pediatric inflammatory bowel disease, sepsis and TCGA lung adenocarcinoma) with a
+  seven-check scorecard; privacy is reported, not scored. Version 2 compares dbTwin 2.0 with a Gaussian
+  copula and two noise-perturbed controls. This repository holds the benchmark code, the
+  baseline generators, the real cohorts with their split manifests, and the saved metrics
+  and figures.
+keywords:
+  - synthetic data
+  - bulk RNA-seq
+  - transcriptomics
+  - benchmark
+  - differential expression
+  - privacy
 repository-code: "https://github.com/Nanda-Aditya/rna-twin"
-url: "https://huggingface.co/datasets/NandaAditya/rna-twin"
+url: "https://github.com/Nanda-Aditya/rna-twin"
 license: Apache-2.0
+references:
+  - type: article
+    title: "Biomarker discovery on synthetic patient transcriptomes: three public cohorts and a benchmark"
+    authors:
+      - family-names: Nanda
+        given-names: Aditya
+    year: 2026
+    publisher:
+      name: "Research Square"
+    doi: "10.21203/rs.3.rs-11732548/v1"
+    notes: "Preprint describing v1 of the benchmark."
+  - type: data
+    title: "RNA Twin: dbTwin 2.0 synthetic cohorts (gated, revision v2.0)"
+    authors:
+      - family-names: Nanda
+        given-names: Aditya
+    year: 2026
+    url: "https://huggingface.co/datasets/NandaAditya/rna-twin"
+    license: CC-BY-NC-4.0
+  - type: data
+    title: "RNA Twin: baseline synthetic RNA-seq cohorts for sepsis, TCGA-LUAD and pediatric IBD"
+    authors:
+      - family-names: Nanda
+        given-names: Aditya
+    year: 2026
+    version: "2.0"
+    doi: "10.5281/zenodo.24757984"
