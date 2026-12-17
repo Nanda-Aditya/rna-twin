@@ -15,7 +15,7 @@
    "No-Sepsis"
   ]
  ],
- "anchor_cols": [
+ "clinical_cols": [
   "Classification",
   "age",
   "sex",

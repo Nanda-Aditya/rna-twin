@@ -11,11 +11,11 @@ from bench_utils.plot_utils_ml import MODEL_COLORS
 MISSING = "Missing"
 
 
-def _columns(phtp0, phtp1, trgt, anchor_cols):
-    """Unique anchor columns other than `trgt`, checked to exist in both frames."""
-    columns = list(dict.fromkeys(column for column in anchor_cols if column != trgt))
+def _columns(phtp0, phtp1, trgt, clinical_cols):
+    """Unique clinical columns other than `trgt`, checked to exist in both frames."""
+    columns = list(dict.fromkeys(column for column in clinical_cols if column != trgt))
     if not columns:
-        raise ValueError("Clinical fidelity requires at least one non-target anchor column")
+        raise ValueError("Clinical fidelity requires at least one non-target clinical column")
     missing = [
         column for column in (trgt, *columns)
         if column not in phtp0 or column not in phtp1
@@ -56,16 +56,16 @@ def tvd(real, synth, numeric=False, n_bins=10):
     return 0.5 * np.abs(p - q).sum()
 
 
-def compute_clinical_fidelity(phtp0, phtp1, trgt, anchor_cols):
+def compute_clinical_fidelity(phtp0, phtp1, trgt, clinical_cols):
     """Compare real (`phtp0`) and synthetic (`phtp1`) phenotypes within each target class.
 
-    For each anchor column other than `trgt`, computes the total variation distance (TVD)
+    For each clinical column other than `trgt`, computes the total variation distance (TVD)
     between real and synthetic distributions. Categorical variables (`_is_categorical` on the
     full real cohort, so every class uses the same type) keep missing values as their own
     level; continuous variables use 10 fixed-width bins defined on the real class. Returns one
     row per (target class, variable).
     """
-    columns = _columns(phtp0, phtp1, trgt, anchor_cols)
+    columns = _columns(phtp0, phtp1, trgt, clinical_cols)
     categorical_columns = {column: _is_categorical(phtp0[column]) for column in columns}
     target_levels = pd.unique(pd.concat([phtp0[trgt], phtp1[trgt]]).dropna())
     rows = []
@@ -88,7 +88,7 @@ def compute_clinical_fidelity(phtp0, phtp1, trgt, anchor_cols):
     return pd.DataFrame(rows)
 
 
-def tvd_noise_band(phtp0, phtp1, trgt, anchor_cols, n_boot=500, seed=0):
+def tvd_noise_band(phtp0, phtp1, trgt, clinical_cols, n_boot=500, seed=0):
     """TVD expected from sampling alone, per (target class, variable).
 
     Each real class is compared with `n_boot` bootstrap resamples of itself, each the size of
@@ -98,21 +98,21 @@ def tvd_noise_band(phtp0, phtp1, trgt, anchor_cols, n_boot=500, seed=0):
     rng = np.random.default_rng(seed)
     null = pd.concat([compute_clinical_fidelity(phtp0, pd.concat(
         [group.sample(sizes.get(level, 0), replace=True, random_state=rng)
-         for level, group in phtp0.groupby(trgt)]), trgt, anchor_cols)
+         for level, group in phtp0.groupby(trgt)]), trgt, clinical_cols)
         for _ in range(n_boot)])
     band = null.groupby(["target_class", "variable"])["metric_value"].quantile([0.025, 0.975])
     return band.unstack().set_axis(["null_lo", "null_hi"], axis=1)
 
 
-def plot_clinical_fidelity(phtp0, phtp1, trgt, anchor_cols, metrics):
+def plot_clinical_fidelity(phtp0, phtp1, trgt, clinical_cols, metrics):
     """Plot real and synthetic phenotype distributions by target class; returns the figure.
 
-    One row per anchor column and one panel per target class, for at most the first 3 classes.
+    One row per clinical column and one panel per target class, for at most the first 3 classes.
     Variable types match `compute_clinical_fidelity`. Titles give the TVD from `metrics`;
     when `metrics` has a `null_hi` column (`tvd_noise_band`), they also give that bound and
     whether the observed TVD is within sampling noise.
     """
-    columns = _columns(phtp0, phtp1, trgt, anchor_cols)
+    columns = _columns(phtp0, phtp1, trgt, clinical_cols)
     target_levels = pd.unique(pd.concat([phtp0[trgt], phtp1[trgt]]).dropna())
     target_levels = target_levels[:3]
     real_color = MODEL_COLORS["real"]

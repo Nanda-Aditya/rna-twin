@@ -102,10 +102,10 @@ for index, ((case, reference), column) in enumerate(
         ylabel=f"Synthetic log2 fold change (shrunken)\n{real_label}",
         title=f"{title}\nPearson r = {r:.3f}, slope = {slope:.2f}",
     )
-    if column not in run["anchor_cols"]:
+    if column not in run["clinical_cols"]:
         ax.set_title(ax.get_title(), pad=24)
         ax.text(
-            0.5, 1.02, "non-anchor feature", transform=ax.transAxes,
+            0.5, 1.02, "not scored", transform=ax.transAxes,
             ha="center", va="bottom", fontsize=11, color="#e53935")
     fig.tight_layout()
     _save(fig, f"de_{index}")
@@ -121,18 +121,18 @@ for index, ((case, reference), column) in enumerate(
     _save(plot_gsea_scatter(de, index, title), f"gsea_{index}")
 
 target = run["target"]
-anchor_cols = [column for column in run["anchor_cols"] if column != target]
+clinical_cols = [column for column in run["clinical_cols"] if column != target]
 clinical_metrics = load_table(fidelity, "clinical_tvd")
 metadata = pd.read_csv(input_dir / "metadata.csv", index_col=0)
 metadata.index = metadata.index.map(str)
 expression.index = expression.index.map(str)
-phtp_cols = list(dict.fromkeys([target, *run["anchor_cols"]]))
+phtp_cols = list(dict.fromkeys([target, *run["clinical_cols"]]))
 real_clinical = expression[[]].join(metadata, how="inner")[phtp_cols]
 dataset_dir = input_dir.resolve()
 dataset_name = (dataset_dir.parent.name if dataset_dir.name == "real_data"
                 else dataset_dir.name)
 full_syn = pd.read_csv(args.output_dir.parent / f"syn_{dataset_name}.csv", index_col=0)
-for index, column in enumerate(anchor_cols):
+for index, column in enumerate(clinical_cols):
     _save(plot_clinical_fidelity(real_clinical, full_syn[phtp_cols], target, [column],
                                  clinical_metrics), f"clinical_fidelity{index}")
 

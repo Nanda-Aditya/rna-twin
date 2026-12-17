@@ -20,7 +20,7 @@
    "cntrl"
   ]
  ],
- "anchor_cols": [
+ "clinical_cols": [
   "sample_disease",
   "Sample Characteristic[age at diagnosis years]",
   "Sample Characteristic[sex]",

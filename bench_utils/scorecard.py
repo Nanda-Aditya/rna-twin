@@ -1,6 +1,6 @@
 """Benchmark scorecard: seven pass/fail checks per release (metrics.csv section `Scorecard`).
 
-DE and GSEA checks use the adjusted design over anchored contrasts with at least MIN_REAL_DE
+DE and GSEA checks use the adjusted design over contrasts on the designated clinical columns with at least MIN_REAL_DE
 real DE genes; the DE slope check needs every such contrast's slope in [SLOPE_LO, SLOPE_HI].
 """
 
@@ -12,7 +12,7 @@ from bench_utils.config import EFFECT_LFC, contrast_names
 from bench_utils.de import de_contrast_metrics
 
 
-def scorecard_rows(de_adj, contrasts, anchor_cols, gsea_rows, coexpression, mmd, auc_gap, shap_r,
+def scorecard_rows(de_adj, contrasts, clinical_cols, gsea_rows, coexpression, mmd, auc_gap, shap_r,
                    lfc_field=EFFECT_LFC):
     """metrics.csv rows (section, metric, statistic, value, std, n_splits, class_label).
 
@@ -25,7 +25,7 @@ def scorecard_rows(de_adj, contrasts, anchor_cols, gsea_rows, coexpression, mmd,
         rows.append(("Scorecard", metric, statistic, value, np.nan, n, ""))
 
     mask = np.asarray(de_adj["expression_mask"]).astype(bool)
-    graded = [i for i, (column, _, _) in enumerate(contrasts) if column in anchor_cols]
+    graded = [i for i, (column, _, _) in enumerate(contrasts) if column in clinical_cols]
     per_contrast = pd.DataFrame([de_contrast_metrics(de_adj, i, mask, lfc_field) for i in graded],
                                 index=graded, columns=None if graded else ["real_de_genes"])
     per_contrast = per_contrast[per_contrast["real_de_genes"] >= cfg.MIN_REAL_DE]

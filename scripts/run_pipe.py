@@ -48,7 +48,7 @@ for cohort in [args.cohort] if args.cohort else cohorts:
             "metrics": (
                 "compute_metrics.py", input_dir, artifacts_dir,
                 "--ml-target", config["ml_target"],
-                "--anchor-cols", config["anchor_cols"],
+                "--clinical-cols", config["clinical_cols"],
                 "--qi-cols", *config["qi_cols"],
                 "--n-genes-aux", config["n_genes_aux"],
                 "--n-genes-secret", config["n_genes_secret"],

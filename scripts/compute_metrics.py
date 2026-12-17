@@ -34,7 +34,7 @@ parser.add_argument("output_dir", type=Path)
 parser.add_argument("--ml-target", required=True)
 parser.add_argument("--manifest", type=Path)
 parser.add_argument("--full-synthetic", type=Path)
-parser.add_argument("--anchor-cols", required=True)
+parser.add_argument("--clinical-cols", required=True)
 parser.add_argument("--qi-cols", nargs=2, required=True, metavar=("AGE", "SEX"),
                     help="quasi-identifiers (age, sex): attribute inference and adjusted DE")
 parser.add_argument("--n-genes-aux", type=int, default=50)
@@ -51,7 +51,7 @@ if min(args.n_genes_aux, args.n_genes_secret) < 0:
     parser.error("gene counts must be non-negative")
 if args.n_genes_de < -1:
     parser.error("--n-genes-de must be -1 (all genes) or non-negative")
-anchor_cols = [column.strip() for column in args.anchor_cols.split(",")]
+clinical_cols = [column.strip() for column in args.clinical_cols.split(",")]
 contrasts = [tuple(contrast) for contrast in args.contrast or []]
 if not contrasts:
     parser.error("at least one --contrast COLUMN CASE REFERENCE is required")
@@ -187,8 +187,8 @@ secrets = attacks.groupby(["attack", "secret"]).agg(
     train_mean=("training_attack_success_rate", "mean"),
     control_mean=("control_attack_success_rate", "mean")).reset_index()
 secrets["secret_type"] = np.select(
-    [~secrets["secret"].isin(clinical_secrets), secrets["secret"].isin(anchor_cols)],
-    ["gene", "anchor"], "non_anchor")
+    [~secrets["secret"].isin(clinical_secrets), secrets["secret"].isin(clinical_cols)],
+    ["gene", "clinical"], "other_clinical")
 secrets["is_ml_target"] = secrets["secret"] == args.ml_target
 # A clinical column that is constant in the real data cannot leak.
 secrets["excluded_constant"] = [s in clinical and clinical[s].nunique() == 1
@@ -242,9 +242,9 @@ for key, column in (("mean", "mean"), ("var", "var"), ("zero", "zero")):
 varying = gene_stats[gene_stats["real_var"] > 0]
 add("Global fidelity", "gene_var_ratio_median", (varying["syn_var"] / varying["real_var"]).median())
 
-# Clinical TVD per (target class, anchor column), against the TVD of same-size bootstrap
+# Clinical TVD per (target class, clinical column), against the TVD of same-size bootstrap
 # resamples of the real class (sampling noise).
-phtp_cols = list(dict.fromkeys([args.ml_target, *anchor_cols]))
+phtp_cols = list(dict.fromkeys([args.ml_target, *clinical_cols]))
 phtp0, phtp1 = real[phtp_cols], full_syn[phtp_cols]
 tvd = compute_clinical_fidelity(phtp0, phtp1, args.ml_target, phtp_cols).join(
     tvd_noise_band(phtp0, phtp1, args.ml_target, phtp_cols, n_boot=cfg.TVD_N_BOOT),
@@ -278,8 +278,8 @@ for (column, case, reference), name in zip(contrasts, contrast_names(contrasts))
     add("DE", f"DE_{name}_n_case", int((levels == case).sum()), statistic="count")
     add("DE", f"DE_{name}_n_reference", int((levels == reference).sum()), statistic="count")
 
-# ---- Scorecard: adjusted DE and GSEA over anchored contrasts with enough real DE genes. ----
-rows += scorecard_rows(de["adj"], contrasts, anchor_cols,
+# ---- Scorecard: adjusted DE and GSEA over contrasts on the designated clinical columns with enough real DE genes. ----
+rows += scorecard_rows(de["adj"], contrasts, clinical_cols,
                        [r for r in rows if r[0] == "GSEA_adj"], coexpression, mmd, gap.mean(),
                        np.nanmean(shap_r) if np.isfinite(shap_r).any() else np.nan)
 
@@ -287,7 +287,7 @@ rows += scorecard_rows(de["adj"], contrasts, anchor_cols,
 args.output_dir.mkdir(parents=True, exist_ok=True)
 write_run(args.output_dir, {
     "dataset": dataset_name, "splits": splits, "target": args.ml_target,
-    "contrasts": [list(c) for c in contrasts], "anchor_cols": anchor_cols,
+    "contrasts": [list(c) for c in contrasts], "clinical_cols": clinical_cols,
     "qi_cols": list(clinical_qi), "clinical_secrets": clinical_secrets,
     "class_labels": class_labels, "n_genes_aux": args.n_genes_aux,
     "n_genes_secret": args.n_genes_secret, "n_genes_de": args.n_genes_de,

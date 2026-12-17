@@ -1,7 +1,7 @@
 """Read and write a release's benchmark artifacts (datasets/<cohort>/<model>/artifacts/).
 
 compute_metrics.py writes:
-  run.json       settings of the run: splits, target, contrasts, anchor/QI/secret columns, gene
+  run.json       settings of the run: splits, target, contrasts, clinical/QI/secret columns, gene
                  counts, class labels
   metrics.csv    every summary metric (section, metric, statistic, value, std, n_splits, class_label)
   de_cond.npz    DE `~ condition`;  de_adj.npz  DE `~ age + sex + condition` (same schema)

@@ -8,7 +8,7 @@ de_contrasts:
   categories:
   - ulcerative colitis
   - cntrl
-anchor_cols: sample_disease,Sample Characteristic[age at diagnosis years],Sample Characteristic[sex],Sample Characteristic[organism part]
+clinical_cols: sample_disease,Sample Characteristic[age at diagnosis years],Sample Characteristic[sex],Sample Characteristic[organism part]
 qi_cols:
 - Sample Characteristic[age at diagnosis years]
 - Sample Characteristic[sex]

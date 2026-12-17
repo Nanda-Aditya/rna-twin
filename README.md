@@ -1,49 +1,98 @@
 # RNA Twin · A benchmark for synthetic bulk RNA-seq and clinical data
 
-Would a synthetic cohort lead you to prioritize the same genes and pathways as the real cohort?
-
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![Code: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-green.svg)](LICENSE)
 [![dbTwin data: CC BY-NC 4.0](https://img.shields.io/badge/dbTwin_data-CC%20BY--NC%204.0-lightgrey.svg)](hf/LICENSE)
 <!-- TODO (Event 2): switch the badge to the v2 preprint DOI (/v2) once it is posted. -->
 [![Preprint: Research Square](https://img.shields.io/badge/preprint-10.21203%2Frs.3.rs--11732548%2Fv1-b31b1b.svg)](https://doi.org/10.21203/rs.3.rs-11732548/v1)
 [![Hugging Face dataset](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-NandaAditya%2Frna--twin-yellow.svg)](https://huggingface.co/datasets/NandaAditya/rna-twin)
+[![Zenodo baselines](https://img.shields.io/badge/baselines-10.5281%2Fzenodo.24757984-1682D4.svg)](https://doi.org/10.5281/zenodo.24757984)
 
+**RNA Twin** scores synthetic bulk RNA-seq and clinical cohorts on the analyses researchers
+actually run on them.
 
-RNA Twin compares two generators, dbTwin 2.0 and a Gaussian copula, on three public cohorts.
-The benchmark covers eight age- and sex-adjusted differential expression (DE) contrasts,
-Hallmark pathway enrichment and three prediction tasks. Two noise controls, Noise10 and Noise40,
-show how the same metrics respond to perturbing real patient records.
+Would a synthetic cohort lead you to prioritize the same genes and pathways as the real cohort?
+Synthetic patient data is only useful if it leads to the same conclusions as the real data. Most
+fidelity checks compare distributions and correlations, and those can look excellent while effect
+sizes shrink toward zero. RNA Twin tests differential expression, pathway enrichment,
+classifiers and the genes they rely on, and how much a synthetic release reveals about the
+patients it was trained on.
 
-In sepsis, classifiers trained on real data, dbTwin data and copula data achieved ROC-AUCs of
-**0.894, 0.893 and 0.884** on the same held-out real patients. On average, the dbTwin-trained
-classifier shared eight of the real-trained classifier's ten top SHAP genes. The copula-trained
-classifier shared five. In the privacy evaluation, an attacker who knew age, sex and
-100 genes had lower excess training success with the copula in all three cohorts.
-[Inspect the sepsis results](#prediction-and-top-shap-genes).
+---
 
-[Results](#results) · [Quick start](#quick-start) · [Cohorts and data access](#the-cohorts) ·
-[Score your own generator](#score-your-own-generator)
+## Benchmark overview
 
-![AUC differences were small for both generators. SHAP concordance was higher for dbTwin across all three tasks.](docs/figures/prediction.png)
+![Benchmark design: real cohort and config, shared splits, two generators and two noise controls, four evaluation blocks, scorecard and public release.](docs/figures/design.png)
 
-*Each classifier was tested on the same real patients as its real-trained counterpart.
-Dashed lines mark equal ROC-AUC and the benchmark threshold of 0.8 for SHAP Pearson r.
-The two noise controls are perturbed copies of real records.*
+*Benchmark design, with TCGA-LUAD as the example. Every model uses the same splits. The full
+synthetic cohort is used for fidelity, differential expression and pathways. Each of five
+training folds yields a separate synthetic cohort, scored on its held-out real patients. The
+scorecard ticks are schematic; actual results are below.*
 
-The [saved results](datasets/metrics_summary.csv) are available without a login. This repository contains the real
-cohorts, split manifests, benchmark code, copula and noise-control generators, metrics and figures.
-The [Hugging Face dataset](https://huggingface.co/datasets/NandaAditya/rna-twin) contains the
-dbTwin releases only. The Gaussian copula and noise controls are packaged separately for Zenodo.
-Until the record is public, [regenerate them locally](#reproducing-the-copula-and-noise-controls).
+- **Three public cohorts**: pediatric IBD (RISK), sepsis (GSE189400) and lung adenocarcinoma
+  (TCGA-LUAD). See [the cohorts](#the-cohorts).
+- **Four evaluation blocks**: global fidelity, discovery (eight age- and sex-adjusted DE contrasts
+  and Hallmark GSEA), prediction (three tasks) and privacy. The metrics are summarized below.
+- **Two generators and two noise controls**: dbTwin 2.0 and a Gaussian copula. Noise10 and Noise40
+  are real records perturbed by known amounts, so you can see how each metric responds to damage.
+- **Equal terms for any generator**: the same folds, code and thresholds for every model.
+  [Score your own generator](#score-your-own-generator).
+
+### Metrics
+
+Seven checks, each with a fixed threshold, make up the scorecard. Privacy is reported but not
+scored. Full methods are in [How we evaluate](#how-we-evaluate).
+
+| Block | What we measure | Scorecard check |
+|---|---|---|
+| Global fidelity | **Co-expression ρ**: do real and synthetic data show the same gene-gene correlations (500 most variable genes)? **UMAP MMD**: how far apart are real and synthetic samples in one shared embedding? **Clinical TVD**: do the clinical variables match within each class? | ρ ≥ 0.8 · MMD ≤ 0.1 |
+| Discovery | **DE slope**: slope of synthetic on real log2 fold changes, where 1 means the same effect sizes. **Gene recovery**: share of real DE genes also called DE in the synthetic cohort. **NES r**: correlation of Hallmark pathway enrichment scores. **Pathway recall**: share of real significant pathways also significant in the synthetic cohort | Slope 0.8–1.25 · relaxed recovery ≥ 0.8 · NES r ≥ 0.8 |
+| Prediction | **ROC-AUC gap**: synthetic-trained (TSTR) vs real-trained (TRTR) classifiers, both tested on the same held-out real patients. **SHAP r**: do the two classifiers rely on the same genes? | Gap ≤ 0.05 · SHAP r ≥ 0.8 |
+| Privacy | **DCR ratio**: how close synthetic records sit to their training records, relative to real records' nearest neighbors. **Excess training success**: how much better an attribute-inference attack works on training patients than on held-out ones | Reported, not scored |
+
+---
+
+## Results at a glance
+
+Scorecard checks passed, out of the [seven above](#metrics).
+
+| Model | Pediatric RISK | Sepsis | TCGA-LUAD |
+|---|:---:|:---:|:---:|
+| dbTwin 2.0 | **7** | **7** | **6** |
+| Gaussian copula | 2 | 2 | 3 |
+| Noise10 (control) | 5 | 4 | 3 |
+| Noise40 (control) | 2 | 2 | 3 |
+
+A high score is not a privacy guarantee: Noise10, a lightly perturbed copy of the real records,
+passes up to five checks and is the easiest release to attack.
+
+- **Gene-level effects.** Across eight contrasts, the mean slope of synthetic on real log2 fold
+  changes was 0.92 for dbTwin and 0.33 for the copula. Strict gene recovery was 86% and 34%. In
+  ulcerative colitis, the copula reversed the sign of TNFα/NF-κB enrichment.
+  [Details](#differential-expression-and-pathways).
+- **Prediction.** Classifiers trained on either generator's data were within 0.05 ROC-AUC of
+  real-trained ones on all three tasks. The genes they relied on differed: mean SHAP Pearson r was
+  0.91–0.96 for dbTwin and 0.32–0.61 for the copula. [Details](#prediction-and-top-shap-genes).
+- **Privacy.** When the attacker knew age, sex and 100 genes, excess training success was lower
+  for the copula than for dbTwin in all three cohorts. [Details](#record-proximity-and-attribute-inference).
+
+---
+
+## Data
+
+| What | Where | Access |
+|---|---|---|
+| Real cohorts, splits, code, metrics and figures | This repository ([saved results](datasets/metrics_summary.csv)) | Open |
+| dbTwin 2.0 releases | [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin) | Gated data use agreement, CC BY-NC 4.0 |
+| Gaussian copula and noise controls | [Zenodo](https://doi.org/10.5281/zenodo.24757984), or [regenerate them](#reproducing-the-copula-and-noise-controls) | Open |
 
 > [!NOTE]
-> **This repository contains version 2 of the benchmark.** Every cohort was regenerated and every benchmark
-> rerun. It supersedes the November 2026 results, and a revised preprint describing v2 is in
-> preparation. The results in the
-> [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) (v1) correspond to GitHub tag
-> [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging Face
-> revision `v1.0.0`.
+> **This is version 2 of the benchmark.** Every cohort was regenerated and every benchmark rerun.
+> The v1 results in the [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) are at
+> GitHub tag [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging
+> Face revision `v1.0.0`. A revised preprint describing v2 is in preparation.
+
+---
 
 ## Quick start
 
@@ -55,7 +104,7 @@ Until the record is public, [regenerate them locally](#reproducing-the-copula-an
    cd rna-twin
    ```
 
-2. Download the synthetic data and run the benchmark on one release:
+2. Download the dbTwin data and run the benchmark on one release:
 
    ```sh
    uv run python get_data.py
@@ -66,20 +115,22 @@ Until the record is public, [regenerate them locally](#reproducing-the-copula-an
    have not yet accepted the data use agreement, it opens the
    [dataset page](https://huggingface.co/datasets/NandaAditya/rna-twin) and waits while you do.
 
-The full run recomputes every metric from the real and synthetic CSVs and takes 1-2 hours per
+The full run recomputes every metric from the real and synthetic CSVs and takes 1–2 hours per
 cohort. To rebuild only the figures from the saved metrics, add `--steps figs`; this takes about
 a minute. Outputs go to `datasets/<cohort>/<model>/artifacts/`: `metrics.csv` (every summary
 metric), the per-gene, per-fold and per-secret arrays in five `.npz` files, `run.json` (run
-settings) and the figures in `figs/`. There is no PDF report in v2.
+settings) and the figures in `figs/`.
 
 ## Results
 
+Definitions and thresholds are in [Metrics](#metrics) and [How we evaluate](#how-we-evaluate).
+
 ### Differential expression and pathways
 
-Across eight contrasts, the mean slope of synthetic on real shrunken log2 fold changes was
-0.92 for dbTwin and 0.33 for the copula. Mean strict gene recovery was 86% and 34%, respectively.
-Correlation alone can miss attenuation. In sepsis, the copula's fold changes correlated with
-the real estimates at r = 0.937, with a slope of 0.69.
+Correlation alone can miss attenuation. In sepsis, the copula's shrunken log2 fold changes
+correlated with the real estimates at r = 0.937, but the slope was 0.69: the copula tracked the
+real effects closely while shrinking them by about a third. Across all eight contrasts, the mean
+slope was 0.92 for dbTwin and 0.33 for the copula.
 
 Relaxing the synthetic DE thresholds recovered more genes at the cost of precision. In sepsis,
 gene recovery rose from 86% to 96% for dbTwin and from 53% to 72% for the copula.
@@ -100,10 +151,17 @@ in `gsea_terms` and UC scores in `c1_real_nes` and `c1_synthetic_nes`.
 
 ### Prediction and top SHAP genes
 
-Both generators were within 0.05 ROC-AUC of real-trained classifiers on all three tasks.
-Mean SHAP Pearson r ranged from 0.910 to 0.956 for dbTwin and 0.324 to 0.605 for the copula.
-The real-trained classifier had an AUC of only 0.573 for tumor stage in LUAD.
-High agreement on this task still leaves weak discrimination.
+Matching ROC-AUC does not mean matching biology. Both generators were within 0.05 of
+real-trained classifiers on all three tasks, but mean SHAP Pearson r ranged from 0.910 to 0.956
+for dbTwin and from 0.324 to 0.605 for the copula. In TCGA-LUAD, the real-trained classifier
+reached an AUC of only 0.573 for tumor stage, so high agreement on that task still leaves weak
+discrimination.
+
+![Prediction: TSTR vs TRTR ROC-AUC and SHAP concordance for each release.](docs/figures/prediction.png)
+
+*Each classifier was tested on the same real patients as its real-trained counterpart.
+Dashed lines mark equal ROC-AUC and the benchmark threshold of 0.8 for SHAP Pearson r.
+The two noise controls are perturbed copies of real records.*
 
 Inspect the sepsis results for [dbTwin](datasets/sepsis/dbTwin/artifacts/metrics.csv),
 [Gaussian copula](datasets/sepsis/GaussianCopula/artifacts/metrics.csv),
@@ -183,7 +241,7 @@ excludes 69 patients with sepsis from a non-bloodstream source. Of 510 tumors in
 
 | Model (folder) | What it is |
 |---|---|
-| dbTwin 2.0 (`dbTwin`) | Proprietary generator from dbTwin, Inc. All clinical columns serve as anchors. The generator code is private. Full and fold-specific outputs are on Hugging Face |
+| dbTwin 2.0 (`dbTwin`) | Proprietary generator from dbTwin, Inc. The generator code is private. Full and fold-specific outputs are on Hugging Face |
 | Gaussian copula (`GaussianCopula`) | log1p → z → lossless SVD; copula on clinical columns + PC scores; per-gene quantile map back to real marginals ([`generator/gen_copula.py`](generator/gen_copula.py)) |
 | Noise10 / Noise40 (`deid10` / `deid40`) | Noise controls. Flip 10% / 40% of each clinical column, add Gaussian noise (0.1 / 0.4 × gene SD) on log1p expression, shuffle rows ([`generator/gen_deid.py`](generator/gen_deid.py)) |
 
@@ -248,21 +306,19 @@ Differential expression details:
 
 ### Scorecard
 
-| Analysis | Checks per cohort |
-|---|---|
-| Global fidelity | Co-expression ρ ≥ 0.8 and UMAP MMD ≤ 0.1 |
-| DE and pathways | DE slope in [0.8, 1.25], relaxed recall ≥ 0.8 and Hallmark NES r ≥ 0.8 |
-| Prediction | Absolute mean ROC-AUC gap ≤ 0.05 and mean SHAP Pearson r ≥ 0.8 |
-
-The seven checks use the same thresholds for every release. These are benchmark conventions.
-Suitability for a particular analysis depends on the effect sizes and errors it can tolerate.
-DE and pathway checks use the worst eligible contrast
-among the designated clinical columns with at least 20 real DE genes. Privacy has no pass
-threshold. [Thresholds](bench_utils/config.py) · [Scorecard code](bench_utils/scorecard.py)
+The seven checks are listed in [Metrics](#metrics) and use the same thresholds for every release.
+Gene recovery is the relaxed recall, the AUC gap is the absolute mean over folds and SHAP r is the
+mean Pearson r. DE and pathway checks use the worst eligible contrast among the designated
+clinical columns with at least 20 real DE genes. The thresholds are benchmark conventions:
+suitability for a particular analysis depends on the effect sizes and errors it can tolerate.
+Privacy has no pass threshold. [Thresholds](bench_utils/config.py) ·
+[Scorecard code](bench_utils/scorecard.py)
 
 ## Running the benchmark
 
-The default run requires all four releases for each selected cohort. The figures step also
+The default run requires all four releases for each selected cohort. `get_data.py` fetches
+dbTwin only; get the copula and noise controls from Zenodo or
+[regenerate them](#reproducing-the-copula-and-noise-controls). The figures step also
 reads the full synthetic CSV for the clinical plots. You can browse the saved PNGs directly.
 
 ```sh
@@ -271,30 +327,13 @@ uv run python scripts/run_pipe.py sepsis --model dbTwin            # one release
 uv run python scripts/run_pipe.py tcga_luad --steps figs           # figures from saved metrics
 ```
 
-```mermaid
-flowchart LR
-    A["Full real cohort"] --> B["Full synthetic cohort"]
-    A --> C["Five stratified splits"]
-    A --> D["DE, pathways and global fidelity"]
-    B --> D
-    C --> E["Real training fold"]
-    C --> F["Held-out real fold"]
-    E --> G["Synthetic training fold"]
-    E --> H["Real- and synthetic-trained classifiers"]
-    G --> H
-    H --> I["AUC and SHAP on real patients"]
-    F --> I
-    E --> J["Record proximity and attribute inference"]
-    G --> J
-    F -->|"Attack control"| J
-```
-
 By default, `run_pipe.py` recomputes everything (DESeq2 and GSEA, both vanilla `~ condition` and
 adjusted for age and sex, `~ age + sex + condition`; UMAP, the classifiers, and the privacy
-attacks) and overwrites the saved outputs. `--steps` picks `metrics`, `figs` or both. `scripts/results_table.py` rebuilds `datasets/results_<model>.csv`.
+attacks) and overwrites the saved outputs. `--steps` picks `metrics`, `figs` or both.
+`scripts/results_table.py` rebuilds `datasets/results_<model>.csv`.
 
 Each cohort's settings live in `datasets/<cohort>/bench_metrics.yaml`, shared by all models: the
-prediction target, DE contrasts, anchor columns, attacker QIs, and gene counts. Editing them does
+prediction target, DE contrasts, attacker QIs, and gene counts. Editing them does
 not regenerate the synthetic data, so run the full benchmark after any change.
 
 The regularization search results (`cv_results.csv`) are committed and shared by all models. To
@@ -306,8 +345,10 @@ uv run python scripts/cv_trn.py datasets/sepsis/real_data datasets/sepsis/dbTwin
 
 ### Reproducing the copula and noise controls
 
-You can generate and score the sepsis copula release without a Hugging Face account.
-After installing uv and cloning the repository, run the following from the repository root.
+The published copula and noise-control releases are on
+[Zenodo](https://doi.org/10.5281/zenodo.24757984) (one zip per cohort that unzips into `datasets/`).
+You can also generate and score them yourself, with no Hugging Face account. After installing
+uv and cloning the repository, run the following from the repository root (sepsis shown).
 The generators use seed 42 and the shared split manifest. Scoring replaces the saved metrics
 and figures for the selected release.
 
@@ -378,6 +419,7 @@ rna-twin/
 |-- pyproject.toml, uv.lock   # main environment
 |-- requirements_anon.txt     # Anonymeter environment
 |-- hf/                       # HF dataset card, data license, data use agreement
+|-- docs/figures/             # README figures
 |-- scripts/                  # pipeline entry points
 |-- bench_utils/              # shared metric, pathway, plotting, and config code
 |-- generator/                # Gaussian copula and noise controls
@@ -468,6 +510,10 @@ If you use the benchmark or the data, please cite this repository:
   url     = {https://github.com/Nanda-Aditya/rna-twin}
 }
 ```
+
+Data: dbTwin 2.0 releases on [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin)
+(revision `v2.0`); Gaussian copula and noise controls on Zenodo,
+[10.5281/zenodo.24757984](https://doi.org/10.5281/zenodo.24757984).
 
 The benchmark author is Chief Scientific Officer and co-founder of dbTwin, Inc., and owns equity in the company.
 

@@ -35,7 +35,7 @@
    "0:LIVING"
   ]
  ],
- "anchor_cols": [
+ "clinical_cols": [
   "clinical_os_months",
   "clinical_os_status",
   "clinical_age",

@@ -4,7 +4,7 @@ de_contrasts:
   categories:
   - SepsisBSI
   - No-Sepsis
-anchor_cols: Classification,age,sex,ethnicity
+clinical_cols: Classification,age,sex,ethnicity
 qi_cols:
 - age
 - sex

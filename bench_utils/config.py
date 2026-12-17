@@ -26,7 +26,7 @@ AI_FLAG = 0.2  # attribute inference: per-secret excess above this is a flagged 
 TVD_N_BOOT = 500  # clinical TVD sampling-noise band: bootstrap resamples
 
 # Scorecard: seven graded checks per release. DE and GSEA checks use the age/sex-adjusted design
-# over anchored contrasts with at least MIN_REAL_DE real DE genes.
+# over contrasts on the designated clinical columns with at least MIN_REAL_DE real DE genes.
 SLOPE_LO, SLOPE_HI = 0.8, 1.25  # worst-contrast log2FC slope band (1 / 0.8 = 1.25)
 SCORE_COEXP_MIN = 0.8
 SCORE_MMD_MAX = 0.1

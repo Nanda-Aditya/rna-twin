@@ -169,11 +169,11 @@ TCGA-LUAD values are not read counts: they are integers on the scale of the sour
 upper-quartile-normalized RSEM, where each sample's 75th percentile over non-zero genes is about
 1,000.
 
-| Cohort | Full rows | Fold rows (1-5) | Genes | Clinical columns | Prediction target | Anchor columns |
-|---|---:|---|---:|---:|---|---|
-| `pediatric_risk` | 322 | 257, 257, 258, 258, 258 | 43,790 | 4 | `sample_disease` | all clinical columns |
-| `sepsis` | 152 | 121, 121, 122, 122, 122 | 27,097 | 4 | `Classification` | all clinical columns |
-| `tcga_luad` | 510 | 406, 406, 406, 407, 407 | 19,719 | 10 | `clinical_stage_clean` | all clinical columns |
+| Cohort | Full rows | Fold rows (1-5) | Genes | Clinical columns | Prediction target |
+|---|---:|---|---:|---:|---|
+| `pediatric_risk` | 322 | 257, 257, 258, 258, 258 | 43,790 | 4 | `sample_disease` |
+| `sepsis` | 152 | 121, 121, 122, 122, 122 | 27,097 | 4 | `Classification` |
+| `tcga_luad` | 510 | 406, 406, 406, 407, 407 | 19,719 | 10 | `clinical_stage_clean` |
 
 The clinical columns are:
 
@@ -195,12 +195,10 @@ Which file to use:
 ## How the data was made
 
 dbTwin is a proprietary generator that does not use deep learning. It takes a real expression
-matrix, the sample metadata, and an optional set of anchor columns, the clinical variables whose
-relationships with expression matter most, and generates synthetic samples with both expression
-and clinical values. The anchor columns for each cohort are listed in the table above. The full
-cohort was generated from all real samples. Each fold cohort was generated from one training
-split, with that split's held-out patients left out. The generator itself is not included here
-or in the GitHub repo.
+matrix and the sample metadata and generates synthetic samples with both expression and clinical
+values. The full cohort was generated from all real samples. Each fold cohort was generated from
+one training split, with that split's held-out patients left out. The generator itself is not
+included here or in the GitHub repo.
 
 ## Benchmark results
 
@@ -220,7 +218,7 @@ means and standard deviations over five outer splits.
 Both classifiers are evaluated on the same held-out real patients. SHAP Pearson r compares
 mean absolute SHAP values for the top genes ranked by the real-trained model. The number of
 genes is the larger of 50 and the number with a nonzero real-trained coefficient.
-In TCGA-LUAD, both classifiers had limited ability to predict tumour stage.
+In TCGA-LUAD, both classifiers had limited ability to predict tumor stage.
 
 **Differential expression and pathways.** All eight contrasts adjust for age and sex.
 The benchmark counts genes in the top 80% by mean expression in the real cohort.
@@ -261,7 +259,7 @@ recovered 84% of real DE genes, but the slope of 0.69 indicated smaller effects.
 
 The distance to closest record (DCR) ratio compares the fifth percentile of distances from
 synthetic samples to real training patients with the fifth percentile of distances between
-real training patients and their nearest neighbours. Attribute inference, run with Anonymeter,
+real training patients and their nearest neighbors. Attribute inference, run with Anonymeter,
 asks whether the synthetic data helps an attacker learn something new about a real training
 patient. Excess training success is the attack's success on training patients minus its success
 on held-out patients, and the two excess rows report the median of the 10 highest per-secret
