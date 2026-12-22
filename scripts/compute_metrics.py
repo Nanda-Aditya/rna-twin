@@ -135,7 +135,7 @@ for fold, (split, rows_split) in enumerate(manifest.groupby("split", sort=True),
                                         **(result or {})})
 
 # ML: AUC per fold; SHAP concordance per fold and class over held-out real samples. Pearson r
-# uses the top max(SHAP_MIN_K, n active real-trained genes) genes by real mean |SHAP| (undefined
+# uses every active real-trained gene (non-zero coefficient), ranked by real mean |SHAP| (undefined
 # when either model has no active gene); Spearman rho the top SHAP_SP_K.
 folds = range(1, len(splits) + 1)
 labels = class_labels if real_shap[0].ndim == 3 else class_labels[1:2]
@@ -143,7 +143,7 @@ auc = {kind: np.array([float(ml[f"f{k}_{kind}_auc"]) for k in folds]) for kind i
 shap_r, shap_rho, failures, top10 = (np.full((len(folds), len(labels)), np.nan) for _ in range(4))
 for k in folds:
     one = compute_shap_correlation([real_shap[k - 1]], [synthetic_shap[k - 1]], cfg.SHAP_SP_K,
-                                   max(cfg.SHAP_MIN_K, active[k - 1][0]))
+                                   active[k - 1][0])
     if min(active[k - 1]) > 0:
         shap_r[k - 1] = np.atleast_1d(one["raw_correlations_r"][0])
     shap_rho[k - 1] = np.atleast_1d(one["raw_correlations_sp"][0])

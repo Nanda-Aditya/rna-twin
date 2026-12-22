@@ -19,7 +19,6 @@ MIN_REAL_DE = 20  # contrasts with fewer real DE genes are not summarized (score
 BORDER_PADJ = 0.01  # real DE genes with real padj in [BORDER_PADJ, DE_REAL_PADJ) are borderline
 PADJ_BINS = (0, 1e-10, 1e-6, 1e-3, BORDER_PADJ, DE_REAL_PADJ)  # strata of real padj (recall by band)
 
-SHAP_MIN_K = 50  # SHAP r over the top max(SHAP_MIN_K, n active real-trained genes) genes
 SHAP_SP_K = 50  # SHAP Spearman rho over the top SHAP_SP_K genes
 ACTIVE_COEF = 1e-6  # a gene is active when any class coefficient exceeds this in magnitude
 AI_FLAG = 0.2  # attribute inference: per-secret excess above this is a flagged secret

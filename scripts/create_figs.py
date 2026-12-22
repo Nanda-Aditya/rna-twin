@@ -22,7 +22,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bench_utils.artifacts import load_metrics, load_npz, load_run, load_table, metric_values
 from bench_utils.config import (
-    DE_LFC_MIN, DE_REAL_PADJ, DE_RULES, DE_SYN_LFC_MIN, EFFECT_LFC, LFC_CLIP, SHAP_MIN_K,
+    DE_LFC_MIN, DE_REAL_PADJ, DE_RULES, DE_SYN_LFC_MIN, EFFECT_LFC, LFC_CLIP,
     contrast_names)
 from bench_utils.clinical_fidelity import plot_clinical_fidelity
 from bench_utils.de import de_sets
@@ -263,6 +263,6 @@ else:
     shap_plots(
         ml[f"{shap_prefix}real_shap"], ml[f"{shap_prefix}synthetic_shap"],
         fig_dir, ml[f"{shap_prefix}shap_genes"], class_labels,
-        mean_r, std_r, r_k=f"max({SHAP_MIN_K}, n active)",
+        mean_r, std_r, r_k="n active",
         top_k=min(9, len(ml[f"{shap_prefix}shap_genes"])),
         syn_color=MODEL_COLORS["dbtwin"], split_label=shap_split)

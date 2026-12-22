@@ -48,7 +48,7 @@ scored. Full methods are in [How we evaluate](#how-we-evaluate).
 | Global fidelity | **Co-expression ρ**: do real and synthetic data show the same gene-gene correlations (500 most variable genes)? **UMAP MMD**: how far apart are real and synthetic samples in one shared embedding? **Clinical TVD**: do the clinical variables match within each class? | ρ ≥ 0.8 · MMD ≤ 0.1 |
 | Discovery | **DE slope**: slope of synthetic on real log2 fold changes, where 1 means the same effect sizes. **Gene recovery**: share of real DE genes also called DE in the synthetic cohort. **NES r**: correlation of Hallmark pathway enrichment scores. **Pathway recall**: share of real significant pathways also significant in the synthetic cohort | Slope 0.8–1.25 · relaxed recovery ≥ 0.8 · NES r ≥ 0.8 |
 | Prediction | **ROC-AUC gap**: synthetic-trained (TSTR) vs real-trained (TRTR) classifiers, both tested on the same held-out real patients. **SHAP r**: do the two classifiers rely on the same genes? | Gap ≤ 0.05 · SHAP r ≥ 0.8 |
-| Privacy | **DCR ratio**: how close synthetic records sit to their training records, relative to real records' nearest neighbors. **Excess training success**: how much better an attribute-inference attack works on training patients than on held-out ones | Reported, not scored |
+| Privacy | **DCR ratio**: how close synthetic records sit to their training records, relative to real records' nearest neighbors (both 5th-percentile and median ratios are reported). **Excess training success**: how much better an attribute-inference attack works on training patients than on held-out ones | Reported, not scored |
 
 ---
 
@@ -75,22 +75,6 @@ passes up to five checks and is the easiest release to attack.
   0.91–0.96 for dbTwin and 0.32–0.61 for the copula. [Details](#prediction-and-top-shap-genes).
 - **Privacy.** When the attacker knew age, sex and 100 genes, excess training success was lower
   for the copula than for dbTwin in all three cohorts. [Details](#record-proximity-and-attribute-inference).
-
----
-
-## Data
-
-| What | Where | Access |
-|---|---|---|
-| Real cohorts, splits, code, metrics and figures | This repository ([saved results](datasets/metrics_summary.csv)) | Open |
-| dbTwin 2.0 releases | [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin) | Gated data use agreement, CC BY-NC 4.0 |
-| Gaussian copula and noise controls | [Zenodo](https://doi.org/10.5281/zenodo.24757984), or [regenerate them](#reproducing-the-copula-and-noise-controls) | Open |
-
-> [!NOTE]
-> **This is version 2 of the benchmark.** Every cohort was regenerated and every benchmark rerun.
-> The v1 results in the [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) are at
-> GitHub tag [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging
-> Face revision `v1.0.0`. A revised preprint describing v2 is in preparation.
 
 ---
 
@@ -123,6 +107,22 @@ cohort. To rebuild only the figures from the saved metrics, add `--steps figs`; 
 a minute. Outputs go to `datasets/<cohort>/<model>/artifacts/`: `metrics.csv` (every summary
 metric), the per-gene, per-fold and per-secret arrays in five `.npz` files, `run.json` (run
 settings) and the figures in `figs/`.
+
+---
+
+## Data
+
+| What | Where | Access |
+|---|---|---|
+| Real cohorts, splits, code, metrics and figures | This repository ([saved results](datasets/metrics_summary.csv)) | Open |
+| dbTwin 2.0 releases | [Hugging Face](https://huggingface.co/datasets/NandaAditya/rna-twin) | Gated data use agreement, CC BY-NC 4.0 |
+| Gaussian copula and noise controls | [Zenodo](https://doi.org/10.5281/zenodo.24757984), or [regenerate them](#reproducing-the-copula-and-noise-controls) | Open |
+
+> [!NOTE]
+> **This is version 2 of the benchmark.** Every cohort was regenerated and every benchmark rerun.
+> The v1 results in the [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) are at
+> GitHub tag [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging
+> Face revision `v1.0.0`. A revised preprint describing v2 is in preparation.
 
 ## Results
 
@@ -182,8 +182,10 @@ patients, shown in percentage points.*
 
 With 100 genes known, excess training success ranged from 0.047 to 0.100 for dbTwin and
 0.028 to 0.089 for the copula. Noise10 had the highest excess (0.266 to 0.355) and the
-lowest median distance ratios (0.13 to 0.15). An excess of 0.100 corresponds to 10.0 percentage
-points in the figure.
+lowest distance ratios (median 0.13 to 0.15; 5th percentile 0.12 to 0.17). The benchmark reports
+both median and 5th-percentile (p5) DCR ratios; the figure shows the median, while the p5 ratios
+were 1.02 to 1.14 for dbTwin and 0.99 to 1.15 for the copula. An excess of 0.100 corresponds to
+10.0 percentage points in the figure.
 
 The benchmark averages each secret's excess over the folds in which it was tested and reports the
 median of the ten largest means. The gene secrets can vary across folds. The two privacy measures
@@ -196,7 +198,9 @@ address different risks. Neither establishes that a release is safe to share.
 the full cohorts. The remaining metrics use the five training splits. The summary reports SHAP
 **Spearman ρ over the top 50** and mean adjusted DE log2FC **Pearson r**. The figures above use
 SHAP **Pearson r** and per-contrast DE **slope** from each release's `artifacts/metrics.csv`.
-The DCR column reports the mean of the five median distance ratios.
+The DCR column reports the mean of the five median distance ratios; each release's
+`artifacts/metrics.csv` reports both the median (`privacy_median_ratio`) and 5th-percentile
+(`privacy_p5_ratio`) ratios.
 
 | Cohort | Model | Co-expr. ρ | UMAP MMD | AUC TRTR | AUC TSTR | SHAP ρ | DE log2FC r | DCR ratio | Attr. inf. (age, sex) | Attr. inf. (+genes) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -282,7 +286,7 @@ sample's total counts. Every model is scored with the same code, folds and
 | Differential expression | DESeq2 fit separately to real and synthetic counts, `~ condition` and age/sex-adjusted `~ age + sex + condition` (details below) |
 | Pathways | Preranked GSEA of the DESeq2 Wald statistics against the MSigDB Hallmark gene sets (FDR < 0.05, set size 15 to 500); NES Pearson r and pathway recall |
 | Prediction | Elastic-net logistic regression over five stratified outer splits, using the most variable genes (90% of the training-fold size). C is tuned on real training data only and reused for every model. TRTR and TSTR are scored on the same held-out real patients. |
-| SHAP | Mean \|SHAP\| on held-out real patients over the real-trained model's top max(50, n active) genes (n active = genes with a non-zero real-trained coefficient), compared between real- and synthetic-trained models in each class |
+| SHAP | Mean \|SHAP\| on held-out real patients over all genes with a non-zero real-trained coefficient, compared between real- and synthetic-trained models in each class |
 | DCR | Ratio of synthetic-to-training to training-to-nearest-other-training distances on standardized expression. The benchmark reports ratios of medians and of fifth percentiles |
 | Attribute inference | Anonymeter. The attacker knows the clinical QIs (age, sex), with or without 100 expression genes, and tries to infer the other clinical variables and 100 secret genes. |
 
