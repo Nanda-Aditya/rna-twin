@@ -6,6 +6,7 @@
 <!-- TODO (Event 2): switch the badge to the v2 preprint DOI (/v2) once it is posted. -->
 [![Preprint: Research Square](https://img.shields.io/badge/preprint-10.21203%2Frs.3.rs--11732548%2Fv1-b31b1b.svg)](https://doi.org/10.21203/rs.3.rs-11732548/v1)
 [![Hugging Face dataset](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-NandaAditya%2Frna--twin-yellow.svg)](https://huggingface.co/datasets/NandaAditya/rna-twin)
+[![Code DOI](https://img.shields.io/badge/code-10.5281%2Fzenodo.25724400-1682D4.svg)](https://doi.org/10.5281/zenodo.25724400)
 [![Zenodo baselines](https://img.shields.io/badge/baselines-10.5281%2Fzenodo.24757984-1682D4.svg)](https://doi.org/10.5281/zenodo.24757984)
 
 **RNA Twin** scores synthetic bulk RNA-seq and clinical cohorts on the analyses researchers
