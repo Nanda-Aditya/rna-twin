@@ -108,7 +108,7 @@ training-fold cohorts.
 among the 500 most variable genes, real below the diagonal and synthetic above.*
 
 [Benchmark code](https://github.com/Nanda-Aditya/rna-twin) ·
-[Preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) ·
+[Preprint](https://doi.org/10.21203/rs.3.rs-11732548/v2) ·
 [HF collection](https://huggingface.co/collections/NandaAditya/dbtwin-rna-seq-benchmarks-6ae363d8070a32e0b12e71f2) ·
 [Data Use Agreement](#license-and-data-use-agreement)
 
@@ -296,7 +296,7 @@ changed:
 
 > rna-twin v2.0 © 2026 dbTwin, Inc., CC BY-NC 4.0, https://huggingface.co/datasets/NandaAditya/rna-twin
 
-Please cite both the benchmark repository and the dataset:
+Please cite the preprint, the benchmark repository and the dataset:
 
 ```bibtex
 @software{nanda2026rnatwin,
@@ -314,15 +314,24 @@ Please cite both the benchmark repository and the dataset:
   version   = {v2.0},
   url       = {https://huggingface.co/datasets/NandaAditya/rna-twin}
 }
+
+@misc{nanda2026biomarker,
+  title     = {Biomarker discovery using synthetic patient transcriptomes: a utility and privacy benchmark on three public cohorts},
+  author    = {Nanda, Aditya},
+  publisher = {Research Square},
+  year      = {2026},
+  doi       = {10.21203/rs.3.rs-11732548/v2},
+  note      = {Preprint, version 2}
+}
 ```
 
 ## Changelog
 
 - **v2.0, December 2026:** the latest version of dbTwin. Every cohort was regenerated and every
   benchmark rerun. These CSVs are the exact files the saved metrics in the GitHub repo were
-  computed from. A revised preprint describing v2 is in preparation.
+  computed from. Described in the [v2 preprint](https://doi.org/10.21203/rs.3.rs-11732548/v2).
 - **v1.0.0, November 3–4, 2026:** first public release, the data behind the
-  [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1). Superseded by v2.0 but still
+  [v1 preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1). Superseded by v2.0 but still
   available: pass `revision="v1.0.0"` to the code examples above. The matching benchmark code is
   GitHub tag [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive).
 

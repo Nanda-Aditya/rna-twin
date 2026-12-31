@@ -3,8 +3,7 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![Code: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-green.svg)](LICENSE)
 [![dbTwin data: CC BY-NC 4.0](https://img.shields.io/badge/dbTwin_data-CC%20BY--NC%204.0-lightgrey.svg)](hf/LICENSE)
-<!-- TODO (Event 2): switch the badge to the v2 preprint DOI (/v2) once it is posted. -->
-[![Preprint: Research Square](https://img.shields.io/badge/preprint-10.21203%2Frs.3.rs--11732548%2Fv1-b31b1b.svg)](https://doi.org/10.21203/rs.3.rs-11732548/v1)
+[![Preprint: Research Square](https://img.shields.io/badge/preprint-10.21203%2Frs.3.rs--11732548%2Fv2-b31b1b.svg)](https://doi.org/10.21203/rs.3.rs-11732548/v2)
 [![Hugging Face dataset](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-NandaAditya%2Frna--twin-yellow.svg)](https://huggingface.co/datasets/NandaAditya/rna-twin)
 [![Code DOI](https://img.shields.io/badge/code-10.5281%2Fzenodo.25724400-1682D4.svg)](https://doi.org/10.5281/zenodo.25724400)
 [![Zenodo baselines](https://img.shields.io/badge/baselines-10.5281%2Fzenodo.24757984-1682D4.svg)](https://doi.org/10.5281/zenodo.24757984)
@@ -121,9 +120,10 @@ settings) and the figures in `figs/`.
 
 > [!NOTE]
 > **This is version 2 of the benchmark.** Every cohort was regenerated and every benchmark rerun.
-> The v1 results in the [current preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) are at
-> GitHub tag [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging
-> Face revision `v1.0.0`. A revised preprint describing v2 is in preparation.
+> It is described in the [v2 preprint](https://doi.org/10.21203/rs.3.rs-11732548/v2). The results in the
+> [v1 preprint](https://doi.org/10.21203/rs.3.rs-11732548/v1) are at GitHub tag
+> [`v1-archive`](https://github.com/Nanda-Aditya/rna-twin/tree/v1-archive) and Hugging Face
+> revision `v1.0.0`.
 
 ## Results
 
@@ -510,7 +510,7 @@ Its original terms still apply, so please also cite the original studies listed 
 TCGA Research Network: https://www.cancer.gov/tcga. Hallmark gene sets: MSigDB, CC BY 4.0 (Liberzon et al.,
 Cell Systems 2015).
 
-If you use the benchmark or the data, please cite this repository:
+If you use the benchmark or the data, please cite the preprint and this repository:
 
 ```bibtex
 @software{nanda2026rnatwin,
@@ -519,6 +519,15 @@ If you use the benchmark or the data, please cite this repository:
   year    = {2026},
   version = {2.0},
   url     = {https://github.com/Nanda-Aditya/rna-twin}
+}
+
+@misc{nanda2026biomarker,
+  title     = {Biomarker discovery using synthetic patient transcriptomes: a utility and privacy benchmark on three public cohorts},
+  author    = {Nanda, Aditya},
+  publisher = {Research Square},
+  year      = {2026},
+  doi       = {10.21203/rs.3.rs-11732548/v2},
+  note      = {Preprint, version 2}
 }
 ```
 

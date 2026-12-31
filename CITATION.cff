@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this benchmark or the rna-twin data, please cite this repository."
+message: "If you use this benchmark or the rna-twin data, please cite this repository and the preprint."
 title: "rna-twin: synthetic bulk RNA-seq cohorts and benchmark"
 type: software
 version: "2.0.0"
@@ -31,15 +31,15 @@ url: "https://github.com/Nanda-Aditya/rna-twin"
 license: Apache-2.0
 references:
   - type: article
-    title: "Biomarker discovery on synthetic patient transcriptomes: three public cohorts and a benchmark"
+    title: "Biomarker discovery using synthetic patient transcriptomes: a utility and privacy benchmark on three public cohorts"
     authors:
       - family-names: Nanda
         given-names: Aditya
     year: 2026
     publisher:
       name: "Research Square"
-    doi: "10.21203/rs.3.rs-11732548/v1"
-    notes: "Preprint describing v1 of the benchmark."
+    doi: "10.21203/rs.3.rs-11732548/v2"
+    notes: "Preprint describing v2 of the benchmark."
   - type: data
     title: "RNA Twin: dbTwin 2.0 synthetic cohorts (gated, revision v2.0)"
     authors:
